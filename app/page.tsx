@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
-import { Upload, Download, MessageCircle, Clock, Type, X } from 'lucide-react';
+import { Upload, Download, Clock, Type, X } from 'lucide-react';
 import { Words } from '@/components/words';
 import { MotionProvider } from '@/components/motion-provider';
 
@@ -157,17 +157,8 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   const [isDevModalOpen, setIsDevModalOpen] = useState(false);
-  const [isPromoModalOpen, setIsPromoModalOpen] = useState(false);
 
   const toastRef = useRef<any>(null);
-
-  // Show promo modal on first load
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsPromoModalOpen(true);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
 
   const tabs = [
     { id: 'tiktok', label: 'TikTok' },
@@ -326,11 +317,8 @@ export default function Home() {
           >
             <span className="text-[var(--cc-muted)] text-[10px] font-bold uppercase tracking-wider">Developer</span>
             <div className="w-1 h-1 rounded-full bg-[var(--cc-ink)]" />
-            <span className="text-[var(--cc-ink)] text-[11px] font-bold tracking-wide">SANN404 FORUM GROUP</span>
+            <span className="text-[var(--cc-ink)] text-[11px] font-bold tracking-wide">eqsvsall</span>
           </button>
-          <p className="text-[var(--cc-muted)] text-xs font-medium">
-            Canvas Arts by <span className="text-[var(--cc-ink)] font-semibold">Ditzzx & Rin</span>
-          </p>
         </footer>
       </div>
 
@@ -361,48 +349,6 @@ export default function Home() {
         </div>
       )}
 
-      {isPromoModalOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--cc-ink)]/60 backdrop-blur-sm"
-          onClick={() => setIsPromoModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-sm bg-[var(--cc-card)] border-2 border-[var(--cc-ink)] rounded-xl shadow-[var(--cc-sh)] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setIsPromoModalOpen(false)}
-              className="absolute top-3 right-3 p-1.5 text-[var(--cc-ink)] bg-[var(--cc-card)] rounded-md border-2 border-[var(--cc-ink)] z-10"
-            >
-              <X size={16} />
-            </button>
-            <div className="p-6 text-center">
-              <div className="w-12 h-12 bg-[var(--cc-gold)] rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-[var(--cc-ink)]">
-                <MessageCircle size={24} className="text-[var(--cc-ink)]" />
-              </div>
-              <h3 className="text-sm font-bold text-[var(--cc-ink)] mb-2">Join Our Developer Channel</h3>
-              <p className="text-xs text-[var(--cc-muted)] mb-6 leading-relaxed">
-                Get the latest updates on new web tools, open-source projects, and exclusive utilities directly from the developer.
-              </p>
-              <a
-                href="https://whatsapp.com/channel/0029Vb6ukqnHQbS4mKP0j80L"
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setIsPromoModalOpen(false)}
-                className="cc-hover-lift w-full bg-[#25D366] text-[var(--cc-ink)] font-bold text-sm py-2.5 rounded-lg border-2 border-[var(--cc-ink)] shadow-[var(--cc-sh-sm)] flex items-center justify-center gap-2"
-              >
-                Join WhatsApp Channel
-              </a>
-              <button
-                onClick={() => setIsPromoModalOpen(false)}
-                className="mt-4 text-[11px] font-semibold text-[var(--cc-muted)]"
-              >
-                Maybe later
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <sakuga-toast ref={toastRef} duration="2.8" style={{ position: 'fixed', bottom: '24px', left: '24px', zIndex: 70 }} />
     </main>

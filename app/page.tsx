@@ -294,7 +294,7 @@ export default function Home() {
           <div className="px-3 py-1.5 rounded-lg border-2 border-[var(--cc-ink)] bg-[var(--cc-card)] shadow-[var(--cc-sh-sm)] inline-flex items-center gap-2">
             <span className="text-[var(--cc-muted)] text-[10px] font-bold uppercase tracking-wider">Made by</span>
             <div className="w-1 h-1 rounded-full bg-[var(--cc-ink)]" />
-            <span className="text-[var(--cc-ink)] text-[11px] font-bold tracking-wide">eqsvsall</span>
+            <span className="text-[var(--cc-ink)] text-[11px] font-bold tracking-wide">eqsvsall • Ditzzx</span>
           </div>
         </footer>
       </div>

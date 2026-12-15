@@ -1,18 +1,18 @@
-import 'react';
+import type { DetailedHTMLProps, HTMLAttributes } from 'react';
 
-declare global {
+declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
-      'sakuga-button': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & { variant?: string; type?: string },
+      'sakuga-button': DetailedHTMLProps<
+        HTMLAttributes<HTMLElement> & { variant?: string; type?: string },
         HTMLElement
       >;
-      'sakuga-toast': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & { duration?: string },
+      'sakuga-toast': DetailedHTMLProps<
+        HTMLAttributes<HTMLElement> & { duration?: string },
         HTMLElement
       >;
-      'sakuga-progress': React.DetailedHTMLProps<
-        React.HTMLAttributes<HTMLElement> & { label?: string },
+      'sakuga-progress': DetailedHTMLProps<
+        HTMLAttributes<HTMLElement> & { label?: string },
         HTMLElement
       >;
     }

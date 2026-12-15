@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'Creative Canvas',
-  description: 'Generate TikTok, IG Story, WhatsApp, and Kompas mockup layouts.',
+  description: 'Generate IG Story, WhatsApp, and Kompas mockup layouts.',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {

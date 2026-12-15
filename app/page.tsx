@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
-import { Upload, Download, Clock, Type, X } from 'lucide-react';
+import { Upload, Download, Clock } from 'lucide-react';
 import { Words } from '@/components/words';
 import { MotionProvider } from '@/components/motion-provider';
 
@@ -130,12 +130,7 @@ function ResultPreview({ imageBase64 }: { imageBase64: string | null }) {
 }
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<'tiktok' | 'igstory' | 'whatsapp' | 'kompas'>('tiktok');
-
-  // States for TikTok
-  const [ttUser, setTtUser] = useState('');
-  const [ttText, setTtText] = useState('');
-  const [ttAvatar, setTtAvatar] = useState('');
+  const [activeTab, setActiveTab] = useState<'igstory' | 'whatsapp' | 'kompas'>('igstory');
 
   // States for IG Story
   const [igName, setIgName] = useState('');
@@ -156,12 +151,9 @@ export default function Home() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [isDevModalOpen, setIsDevModalOpen] = useState(false);
-
   const toastRef = useRef<any>(null);
 
   const tabs = [
-    { id: 'tiktok', label: 'TikTok' },
     { id: 'igstory', label: 'IG Story' },
     { id: 'whatsapp', label: 'WhatsApp' },
     { id: 'kompas', label: 'Kompas' },
@@ -237,18 +229,6 @@ export default function Home() {
           </div>
 
           <div className="p-6">
-            {activeTab === 'tiktok' && (
-              <div className="flex flex-col gap-5">
-                <InputField label="Username" placeholder="@username" value={ttUser} onChange={setTtUser} icon={Type} />
-                <TextAreaField label="Chat Text" placeholder="Enter the comment..." value={ttText} onChange={setTtText} />
-                <ImageUploadField label="Avatar Image" value={ttAvatar} onChange={setTtAvatar} />
-                <GenerateButton
-                  loading={loading}
-                  onClick={() => handleGenerate('tiktok', { username: ttUser || 'User', chatText: ttText || 'Hello', avatarSrc: ttAvatar })}
-                />
-              </div>
-            )}
-
             {activeTab === 'igstory' && (
               <div className="flex flex-col gap-5">
                 <div className="grid grid-cols-2 gap-4">
@@ -311,44 +291,13 @@ export default function Home() {
         </div>
 
         <footer data-card className="text-center flex flex-col items-center gap-4 pb-8">
-          <button
-            onClick={() => setIsDevModalOpen(true)}
-            className="cc-hover-lift px-3 py-1.5 rounded-lg border-2 border-[var(--cc-ink)] bg-[var(--cc-card)] shadow-[var(--cc-sh-sm)] inline-flex items-center gap-2"
-          >
-            <span className="text-[var(--cc-muted)] text-[10px] font-bold uppercase tracking-wider">Developer</span>
+          <div className="px-3 py-1.5 rounded-lg border-2 border-[var(--cc-ink)] bg-[var(--cc-card)] shadow-[var(--cc-sh-sm)] inline-flex items-center gap-2">
+            <span className="text-[var(--cc-muted)] text-[10px] font-bold uppercase tracking-wider">Made by</span>
             <div className="w-1 h-1 rounded-full bg-[var(--cc-ink)]" />
             <span className="text-[var(--cc-ink)] text-[11px] font-bold tracking-wide">eqsvsall</span>
-          </button>
+          </div>
         </footer>
       </div>
-
-      {isDevModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--cc-ink)]/60 backdrop-blur-sm"
-          onClick={() => setIsDevModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-md max-h-[90vh] overflow-y-auto bg-[var(--cc-card)] border-2 border-[var(--cc-ink)] rounded-xl shadow-[var(--cc-sh)] p-4 sm:p-6 custom-scrollbar"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setIsDevModalOpen(false)}
-              className="absolute top-4 right-4 z-10 p-1.5 text-[var(--cc-ink)] bg-[var(--cc-card)] border-2 border-[var(--cc-ink)] rounded-md"
-            >
-              <X size={16} />
-            </button>
-            <div className="w-full flex items-center justify-center">
-              <img
-                src="https://cdn.phototourl.com/free/2026-07-02-aaf5620e-1c34-4430-b449-f6b21b7fe3de.png"
-                alt="Developer Info"
-                className="w-full h-auto object-contain rounded-md border-2 border-[var(--cc-ink)]"
-                loading="lazy"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
 
       <sakuga-toast ref={toastRef} duration="2.8" style={{ position: 'fixed', bottom: '24px', left: '24px', zIndex: 70 }} />
     </main>

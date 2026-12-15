@@ -1,1 +1,88 @@
 @import "tailwindcss";
+
+:root {
+  --cc-bg: #fbf3df;
+  --cc-ink: #1a1a38;
+  --cc-card: #ffffff;
+  --cc-gold: #f2c230;
+  --cc-gold-dark: #d9a815;
+  --cc-gold-soft: #fdeec1;
+  --cc-line: #1a1a38;
+  --cc-muted: #6a6a86;
+  --cc-sh: 6px 6px 0 var(--cc-ink);
+  --cc-sh-sm: 4px 4px 0 var(--cc-ink);
+
+  /* sakuga-vfx tokens: match the Creative Canvas palette */
+  --sk-card: #ffffff;
+  --sk-ink: #1a1a38;
+  --sk-dim: #6a6a86;
+  --sk-soft: #fdeec1;
+  --sk-pri: #f2c230;
+  --sk-pri-ink: #1a1a38;
+  --sk-acc: #f2c230;
+  --sk-track: #e6ddc3;
+  --sk-r: 14px;
+  --sk-bw: 3px;
+  --sk-sh: 6px 6px 0 var(--sk-ink);
+  --sk-btn-sh: var(--sk-sh);
+  --sk-btn-line: var(--sk-ink);
+  --sk-alt-sh: var(--sk-sh);
+  --sk-alt-line: var(--sk-ink);
+  --sk-tick: var(--sk-ink);
+  --sk-fill: var(--sk-acc);
+  --sk-on-pri: #1a1a38;
+}
+
+* {
+  border-color: var(--cc-ink);
+}
+
+body {
+  font-family: var(--font-grotesk), -apple-system, 'Segoe UI', sans-serif;
+}
+
+.font-mono-cc {
+  font-family: var(--font-mono-face), 'JetBrains Mono', monospace;
+}
+
+/* per-word scroll reveal, used by <Words /> */
+[data-words] .wi {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+[data-words] .w {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+[data-card] {
+  will-change: transform, opacity;
+}
+
+.cc-hover-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.cc-hover-lift:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--cc-ink);
+}
+.cc-hover-lift:active {
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 var(--cc-ink);
+}
+
+.custom-scrollbar::-webkit-scrollbar { width: 10px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: var(--cc-bg); }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: var(--cc-ink); border-radius: 8px; border: 2px solid var(--cc-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-words] .w,
+  [data-card] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .cc-hover-lift {
+    transition: none;
+  }
+}

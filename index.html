@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TOOLS HUB — Canvas Toolkit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto:wght@400;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root {
+    --paper: #f4ecd9; --paper-2: #e9dfc6; --paper-3: #d9c9a3;
+    --ink: #1d2a40; --ink-2: #48607f; --ink-soft: #8a7c5f;
+    --accent: #ff5a36; --gold: #f4b400; --seal: #c0392b;
+    --line: rgba(20, 33, 61, 0.22); --light: #fff6e4; --bg: #f1e8d3;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overflow-x: hidden; width: 100%; max-width: 100vw; }
+  body { background: var(--bg); color: var(--ink); font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; }
+  #orbit-bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0.35; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  nav, section, footer, .page { position: relative; z-index: 2; }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: rgba(241, 232, 211, 0.92); backdrop-filter: blur(12px);
+    border-bottom: 2px solid var(--ink); padding: 14px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-family: 'Anton', sans-serif; font-size: 18px; letter-spacing: 0.02em; cursor: pointer; }
+  .nav-logo-mark { width: 34px; height: 34px; background: var(--ink); color: var(--paper); border-radius: 50%; display: grid; place-items: center; font-size: 17px; }
+  .menu-btn {
+    background: var(--ink); color: var(--paper); border: none;
+    width: 40px; height: 40px; border-radius: 8px; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .menu-btn:active { transform: scale(0.9); }
+  .menu-btn span { display: block; width: 20px; height: 2px; background: var(--paper); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+  .menu-btn.active span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .menu-btn.active span:nth-child(2) { opacity: 0; }
+  .menu-btn.active span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  .mobile-menu {
+    position: fixed; top: 68px; left: 0; right: 0; background: var(--paper);
+    border-bottom: 2px solid var(--ink); padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 4px;
+    transform: translateY(-120%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 999; max-height: calc(100vh - 68px); overflow-y: auto;
+  }
+  .mobile-menu.open { transform: translateY(0); }
+  .mobile-menu a {
+    color: var(--ink); text-decoration: none; font-family: 'Anton', sans-serif;
+    font-size: 22px; text-transform: uppercase; padding: 12px 8px;
+    border-bottom: 1px solid var(--line); display: flex; justify-content: space-between;
+    align-items: center; transition: all 0.2s;
+  }
+  .mobile-menu a:hover { color: var(--accent); padding-left: 16px; }
+  .mobile-menu a .tag { font-family: 'Space Mono', monospace; font-size: 10px; background: var(--ink); color: var(--paper); padding: 3px 8px; border-radius: 4px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .hero {
+    padding: 120px 20px 60px; border-bottom: 2px solid var(--ink);
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    background: rgba(241, 232, 211, 0.55);
+  }
+  .hero-meta {
+    font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--ink-soft); margin-bottom: 28px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .hero-meta .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+  .hero h1 {
+    font-family: 'Anton', sans-serif; font-size: clamp(44px, 11vw, 140px);
+    line-height: 0.9; text-transform: uppercase; letter-spacing: -0.01em;
+    margin-bottom: 28px; overflow: hidden;
+  }
+  .hero h1 .word { display: inline-block; transform: translateY(110%); opacity: 0; }
+  .hero h1 .italic { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; text-transform: none; color: var(--accent); }
+  .hero-tagline { max-width: 520px; font-size: 15px; line-height: 1.6; color: var(--ink-2); margin-bottom: 36px; opacity: 0; transform: translateY(20px); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 24px; font-family: 'Space Mono', monospace; font-size: 12px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    text-decoration: none; color: var(--ink); background: var(--paper);
+    border: 2px solid var(--ink); border-radius: 10px; box-shadow: 4px 4px 0 var(--ink);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .btn:active { transform: scale(0.95) translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .btn-primary { background: var(--accent); color: var(--light); border-color: var(--ink); }
+  .btn-download { background: var(--gold); color: var(--ink); border-color: var(--ink); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-full { width: 100%; }
+
+  section { padding: 80px 20px; border-bottom: 2px solid var(--ink); position: relative; background: rgba(241, 232, 211, 0.55); }
+  .section-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 48px; }
+  .section-num {
+    font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700;
+    padding: 6px 12px; background: var(--ink); color: var(--paper);
+    border-radius: 6px; letter-spacing: 0.1em; width: fit-content;
+  }
+  .section-title {
+    font-family: 'Anton', sans-serif; font-size: clamp(32px, 7vw, 72px);
+    line-height: 0.95; text-transform: uppercase; letter-spacing: -0.01em;
+  }
+  .section-title .italic { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; text-transform: none; color: var(--accent); }
+
+  .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .tool-card {
+    background: var(--paper-2); border: 2px solid var(--ink); border-radius: 14px;
+    padding: 22px; box-shadow: 5px 5px 0 var(--ink); cursor: pointer;
+    opacity: 0; transform: translateY(40px);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative;
+  }
+  .tool-card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
+  .tool-card:active { transform: scale(0.98); }
+  .tool-num { font-family: 'Anton', sans-serif; font-size: 48px; line-height: 1; color: var(--accent); margin-bottom: 12px; }
+  .tool-title { font-family: 'Anton', sans-serif; font-size: 22px; text-transform: uppercase; margin-bottom: 8px; }
+  .tool-desc { font-size: 14px; line-height: 1.6; color: var(--ink-2); margin-bottom: 16px; }
+  .tool-tag {
+    position: absolute; top: 16px; right: 16px;
+    font-family: 'Space Mono', monospace; font-size: 10px;
+    background: var(--ink); color: var(--paper); padding: 4px 8px; border-radius: 4px;
+  }
+
+  .gen-wrap, .tool-wrap { display: grid; grid-template-columns: 1fr 1.1fr; gap: 32px; align-items: start; }
+  .gen-form { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 100%; }
+  .gen-field { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .gen-field label { font-family: 'Space Mono', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-soft); }
+  .gen-field input, .gen-field select {
+    width: 100%; max-width: 100%; background: var(--paper); color: var(--ink);
+    border: 2px solid var(--ink); border-radius: 8px; padding: 14px 16px;
+    font-family: 'IBM Plex Sans', sans-serif; font-size: 15px; font-weight: 600;
+    outline: none; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .gen-field input:focus, .gen-field select:focus { border-color: var(--accent); box-shadow: 4px 4px 0 var(--accent); transform: translate(-2px, -2px); }
+  .gen-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+  .file-input-wrap {
+    position: relative; border: 2px dashed var(--ink); border-radius: 8px;
+    padding: 28px 20px; text-align: center; cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); background: var(--paper-2); width: 100%;
+  }
+  .file-input-wrap:hover { border-color: var(--accent); background: rgba(255, 90, 54, 0.05); }
+  .file-input-wrap:active { transform: scale(0.98); }
+  .file-input-wrap input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file-input-wrap p { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--ink-soft); }
+  .file-input-wrap .icon { font-size: 28px; margin-bottom: 8px; display: block; font-family: 'Space Mono', monospace; color: var(--ink-soft); }
+
+  .card-preview-wrap { width: 100%; max-width: 100%; overflow: hidden; }
+  .card-scale-wrapper { width: 100%; max-width: 860px; position: relative; margin-inline: auto; }
+  .live-card {
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 12px;
+    padding: 24px; box-shadow: 8px 8px 0 var(--ink);
+    width: 1000px; height: 600px; position: relative;
+    display: flex; flex-direction: column; gap: 14px; transform-origin: top left;
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+  .card-brand { display: flex; align-items: center; gap: 10px; }
+  .card-brand-mark { width: 44px; height: 44px; background: var(--ink); color: var(--paper); border-radius: 50%; display: grid; place-items: center; font-family: 'Anton', sans-serif; font-size: 24px; flex-shrink: 0; }
+  .card-brand-text { font-family: 'Anton', sans-serif; font-size: 20px; line-height: 1.1; text-transform: uppercase; letter-spacing: 0.02em; }
+  .card-brand-sub { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.15em; color: var(--ink-soft); text-transform: uppercase; margin-top: 2px; }
+  .card-serial { font-family: 'Space Mono', monospace; font-size: 11px; text-align: right; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; }
+  .card-serial strong { display: block; font-family: 'Anton', sans-serif; font-size: 22px; letter-spacing: 0.05em; color: var(--ink); margin-top: 2px; }
+  .card-serial .form-text { font-size: 9px; color: var(--ink-soft); margin-top: 2px; }
+  .card-title-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .card-title { font-family: 'Anton', sans-serif; font-size: 40px; line-height: 1; text-transform: uppercase; letter-spacing: -0.01em; position: relative; }
+  .card-title::after { content: ''; position: absolute; bottom: -8px; left: 0; width: 92px; height: 4px; background: var(--accent); }
+  .card-motto { font-family: 'Anton', sans-serif; font-size: 19px; text-transform: uppercase; text-align: right; letter-spacing: 0.02em; }
+  .card-motto-sub { font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.13em; color: var(--ink-soft); text-align: right; margin-top: 4px; }
+  .card-body { display: grid; grid-template-columns: 178px 1fr; gap: 28px; flex: 1; }
+  .card-photo-area { display: flex; flex-direction: column; gap: 8px; }
+  .card-photo-box { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 4px; width: 178px; height: 210px; position: relative; overflow: hidden; flex-shrink: 0; }
+  .card-photo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .card-photo-box .corner { position: absolute; width: 9px; height: 9px; border: 2px solid var(--ink); background: var(--paper); }
+  .card-photo-box .corner.tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+  .card-photo-box .corner.tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+  .card-photo-box .corner.bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+  .card-photo-box .corner.br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+  .card-photo-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: 'Space Mono', monospace; font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.1em; }
+  .card-photo-label { font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.13em; color: var(--ink-soft); }
+  .card-fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card-field-label { font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-soft); margin-bottom: 2px; }
+  .card-field-value { font-family: 'Anton', sans-serif; font-size: 22px; text-transform: uppercase; line-height: 1.1; letter-spacing: 0.01em; }
+  .card-field-value.name-val { font-size: 42px; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-status-row { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+  .card-status-pill { display: inline-block; padding: 5px 12px; background: var(--accent); color: var(--light); font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 4px; }
+  .card-title-field { font-family: 'Space Mono', monospace; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .card-divider { border: none; border-top: 1.5px solid var(--line); margin: 4px 0; }
+  .card-fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card-level-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .card-level { display: flex; gap: 4px; }
+  .card-level span { width: 13px; height: 13px; background: rgba(20, 33, 61, 0.14); border: 1px solid rgba(20, 33, 61, 0.18); border-radius: 2px; }
+  .card-level span.on { background: var(--gold); border-color: rgba(20, 33, 61, 0.35); }
+  .card-level span.on.high { background: var(--accent); }
+  .card-level-text { font-family: 'Space Mono', monospace; font-size: 11px; font-weight: 700; color: var(--ink); margin-left: auto; }
+  .card-memo-area { border-top: 1px solid var(--line); padding-top: 12px; display: grid; grid-template-columns: 1fr 220px; gap: 20px; align-items: start; }
+  .card-memo-label { font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-soft); margin-bottom: 6px; }
+  .card-memo { font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  .card-sign { text-align: right; padding-top: 20px; }
+  .card-sign-line { border-top: 1.5px solid var(--ink); margin-bottom: 4px; }
+  .card-sign-title { font-family: 'Anton', sans-serif; font-size: 15px; text-transform: uppercase; letter-spacing: 0.02em; }
+  .card-sign-sub { font-family: 'Space Mono', monospace; font-size: 8px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+  .card-footer { display: flex; justify-content: space-between; align-items: flex-end; padding-top: 10px; border-top: 1px solid var(--ink); font-family: 'Space Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; gap: 12px; }
+  .card-footer-left { display: flex; flex-direction: column; gap: 4px; }
+  .card-barcode { display: flex; gap: 1px; height: 14px; align-items: flex-end; }
+  .card-barcode span { background: var(--ink); width: 2px; }
+  .card-footer-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .card-footer-right .serial { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; color: var(--ink); }
+  .download-section { margin-top: 24px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .tool-canvas-wrap { background: var(--paper-2); border: 2px solid var(--ink); border-radius: 14px; padding: 20px; box-shadow: 6px 6px 0 var(--ink); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .tool-canvas-container { width: 100%; aspect-ratio: 1 / 1; background: #fff; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; display: grid; place-items: center; position: relative; }
+  .tool-canvas-container canvas { width: 100%; height: 100%; display: block; }
+  .theme-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+  .theme-btn {
+    padding: 10px 16px; font-family: 'Space Mono', monospace; font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    border: 2px solid var(--ink); border-radius: 8px; cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); background: var(--paper); color: var(--ink);
+  }
+  .theme-btn:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--ink); }
+  .theme-btn:active { transform: scale(0.95); }
+  .theme-btn.active { background: var(--ink); color: var(--paper); box-shadow: 2px 2px 0 var(--accent); }
+  .theme-btn.theme-white { background: #fff; color: #000; }
+  .theme-btn.theme-black { background: #000; color: #fff; }
+  .theme-btn.theme-green { background: #8ace00; color: #000; }
+  .theme-btn.theme-white.active { background: #fff; color: #000; border-color: var(--accent); }
+  .theme-btn.theme-black.active { background: #000; color: #fff; border-color: var(--accent); }
+  .theme-btn.theme-green.active { background: #8ace00; color: #000; border-color: var(--accent); }
+  .blur-selector { display: flex; gap: 8px; }
+  .blur-btn {
+    width: 40px; height: 40px; font-family: 'Space Mono', monospace;
+    font-size: 14px; font-weight: 700; border: 2px solid var(--ink);
+    border-radius: 8px; cursor: pointer; background: var(--paper); color: var(--ink);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .blur-btn:hover { transform: translate(-2px, -2px); box-shadow: 3px 3px 0 var(--ink); }
+  .blur-btn:active { transform: scale(0.95); }
+  .blur-btn.active { background: var(--ink); color: var(--paper); }
+  .status-bar { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--ink-soft); text-align: center; min-height: 20px; }
+  .status-bar.error { color: var(--seal); }
+  .status-bar.success { color: #2d7d2d; }
+
+  footer { background: rgba(241, 232, 211, 0.85); padding: 48px 20px 24px; border-top: 2px solid var(--ink); }
+  .footer-bottom { padding-top: 20px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; align-items: center; font-family: 'Space Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); flex-wrap: wrap; gap: 12px; }
+
+  @media (max-width: 900px) {
+    .menu-btn { display: flex; }
+    .hero { padding-top: 100px; min-height: auto; }
+    .gen-wrap, .tool-wrap { grid-template-columns: 1fr; gap: 24px; }
+    section { padding: 60px 16px; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+    .gen-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="orbit-bg"></canvas>
+
+<nav>
+  <div class="nav-logo" onclick="switchPage('home')">
+    <div class="nav-logo-mark">T</div>
+    <span>TOOLS / HUB</span>
+  </div>
+  <button class="menu-btn" id="menuBtn" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#" onclick="switchPage('home'); closeMenu(); return false;">Home <span class="tag">MAIN</span></a>
+  <a href="#" onclick="switchPage('tools'); closeMenu(); return false;">Tools <span class="tag">ALL TOOLS</span></a>
+</div>
+
+<!-- HOME -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-meta"><span class="dot"></span> Canvas Toolkit · All-in-One</div>
+    <h1 id="heroTitle">
+      <span class="word">Semua</span>
+      <span class="word italic">Tools</span><br>
+      <span class="word">dalam</span>
+      <span class="word italic">Satu.</span>
+    </h1>
+    <p class="hero-tagline">Satu tempat untuk membuat kartu, meme, quote chat, dan berbagai konten kreatif. Gratis dan praktis.</p>
+    <div style="opacity:0; transform: translateY(20px);" class="hero-cta">
+      <button class="btn btn-primary" onclick="switchPage('tools')">Jelajahi Tools →</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- TOOLS DIRECTORY -->
+<div class="page" id="page-tools">
+  <section class="hero" style="min-height:auto;padding-bottom:40px;">
+    <div class="hero-meta"><span class="dot"></span> Canvas Toolkit · Tools</div>
+    <h1 style="margin-bottom:16px;"><span class="word">Pilih</span> <span class="word italic">Tools.</span></h1>
+    <p class="hero-tagline" style="margin-bottom:0;">Semua generator ada di sini. Pilih satu untuk mulai membuat.</p>
+  </section>
+<section>
+    <div class="section-head">
+      <div class="section-num">01 / TOOLS</div>
+      <h2 class="section-title">Pilih <span class="italic">Tools</span></h2>
+    </div>
+    <div class="tools-grid">
+      <div class="tool-card" onclick="switchPage('kkj')"><div class="tool-tag">CANVAS</div><div class="tool-num">01</div><div class="tool-title">KKJ Card</div><div class="tool-desc">Kartu Keterangan Jomok. PNG 1000x600.</div></div>
+      <div class="tool-card" onclick="switchPage('bratvid')"><div class="tool-tag">VIDEO</div><div class="tool-num">02</div><div class="tool-title">Brat Video</div><div class="tool-desc">Video style Brat bounce. WebM 60 FPS.</div></div>
+      <div class="tool-card" onclick="switchPage('brat3')"><div class="tool-tag">IMAGE</div><div class="tool-num">03</div><div class="tool-title">Brat 3 Layer</div><div class="tool-desc">3 layer teks. PNG 1000x1000.</div></div>
+      <div class="tool-card" onclick="switchPage('fakedana')"><div class="tool-tag">MAKER</div><div class="tool-num">04</div><div class="tool-title">Fake Dana</div><div class="tool-desc">Fake saldo DANA. Input nominal.</div></div>
+      <div class="tool-card" onclick="switchPage('fakeovo')"><div class="tool-tag">MAKER</div><div class="tool-num">05</div><div class="tool-title">Fake OVO</div><div class="tool-desc">Fake saldo OVO. Input nominal.</div></div>
+      <div class="tool-card" onclick="switchPage('fakecall')"><div class="tool-tag">MAKER</div><div class="tool-num">06</div><div class="tool-title">Fake Call iOS</div><div class="tool-desc">Screenshot call iOS. Upload foto + nama.</div></div>
+      <div class="tool-card" onclick="switchPage('jarvis')"><div class="tool-tag">MEME</div><div class="tool-num">07</div><div class="tool-title">Jarvis Meme</div><div class="tool-desc">Meme Jarvis dengan teks custom.</div></div>
+      <div class="tool-card" onclick="switchPage('igqc')"><div class="tool-tag">MEME</div><div class="tool-num">08</div><div class="tool-title">IG Quote Chat</div><div class="tool-desc">Instagram quote chat style.</div></div>
+      <div class="tool-card" onclick="switchPage('beautiful')"><div class="tool-tag">MEME</div><div class="tool-num">09</div><div class="tool-title">Beautiful Meme</div><div class="tool-desc">2 image beautiful meme template.</div></div>
+      <div class="tool-card" onclick="switchPage('drake')"><div class="tool-tag">MEME</div><div class="tool-num">10</div><div class="tool-title">Drake Meme</div><div class="tool-desc">Drake Hotline Bling meme.</div></div>
+      <div class="tool-card" onclick="switchPage('waquote')"><div class="tool-tag">WHATSAPP</div><div class="tool-num">11</div><div class="tool-title">WhatsApp Quote</div><div class="tool-desc">Buat quote chat WhatsApp dari browser.</div></div>
+      <div class="tool-card" onclick="switchPage('igstory')"><div class="tool-tag">INSTAGRAM</div><div class="tool-num">12</div><div class="tool-title">Instagram Story</div><div class="tool-desc">Story post dengan foto, avatar, dan statistik.</div></div>
+      <div class="tool-card" onclick="switchPage('iphonechat')"><div class="tool-tag">IPHONE</div><div class="tool-num">13</div><div class="tool-title">iPhone Chat Dark</div><div class="tool-desc">Buat tampilan chat iPhone dark mode.</div></div>
+      <div class="tool-card" onclick="switchPage('tiktokchat')"><div class="tool-tag">TIKTOK</div><div class="tool-num">14</div><div class="tool-title">TikTok Chat</div><div class="tool-desc">Buat screenshot pesan ala TikTok.</div></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- BROWSER-NATIVE GENERATORS -->
+<div class="page" id="page-waquote"><section class="hero" style="min-height:auto;padding-bottom:32px"><div class="hero-meta"><span class="dot"></span> WhatsApp Quote</div><h1><span class="word">WhatsApp</span> <span class="word italic">Quote</span></h1><p class="hero-tagline">Generator berjalan langsung di browser.</p></section><section><div class="tool-wrap"><form class="gen-form" onsubmit="event.preventDefault();browserGenerate('waquote')"><div class="gen-field"><label>Nama</label><input id="waName" value="Someone"></div><div class="gen-field"><label>Nomor</label><input id="waPhone" value="+62 838-2312-6543"></div><div class="gen-field"><label>Pesan</label><textarea id="waText" rows="3">Perkenalkan ini tuh my gwh mbg ya 🌹</textarea></div><div class="gen-field"><label>Foto profil (opsional)</label><input id="waAvatar" type="file" accept="image/*"></div><div class="gen-field"><label>Foto chat (opsional)</label><input id="waPhoto" type="file" accept="image/*"></div><div class="gen-field"><label>Tema</label><select id="waTheme"><option value="dark">Dark</option><option value="light">Light</option></select></div><button class="btn btn-primary btn-full" type="submit">Generate PNG</button></form><div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="waCanvas" width="900" height="650"></canvas></div><div class="status-bar" id="waStatus">Siap generate.</div><button class="btn btn-download" onclick="browserDownload('waCanvas','whatsapp-quote')">Download PNG</button></div></div></section></div>
+<div class="page" id="page-igstory"><section class="hero" style="min-height:auto;padding-bottom:32px"><div class="hero-meta"><span class="dot"></span> Instagram Story</div><h1><span class="word">Instagram</span> <span class="word italic">Story</span></h1><p class="hero-tagline">Generator story Instagram langsung di browser.</p></section><section><div class="tool-wrap"><form class="gen-form" onsubmit="event.preventDefault();browserGenerate('igstory')"><div class="gen-field"><label>Username</label><input id="igName" value="nothing"></div><div class="gen-field"><label>Foto profil</label><input id="igAvatar" type="file" accept="image/*" required></div><div class="gen-field"><label>Foto utama</label><input id="igPhoto" type="file" accept="image/*" required></div><div class="gen-field"><label>Likes</label><input id="igLikes" type="number" value="100"></div><div class="gen-field"><label>Comments</label><input id="igComments" type="number" value="31"></div><div class="gen-field"><label>Reposts</label><input id="igReposts" type="number" value="489"></div><button class="btn btn-primary btn-full" type="submit">Generate PNG</button></form><div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="igCanvas" width="1080" height="1400"></canvas></div><div class="status-bar" id="igStatus">Upload foto untuk mulai.</div><button class="btn btn-download" onclick="browserDownload('igCanvas','instagram-story')">Download PNG</button></div></div></section></div>
+<div class="page" id="page-iphonechat"><section class="hero" style="min-height:auto;padding-bottom:32px"><div class="hero-meta"><span class="dot"></span> iPhone Chat Dark</div><h1><span class="word">iPhone</span> <span class="word italic">Chat</span></h1><p class="hero-tagline">Tampilan percakapan dark mode.</p></section><section><div class="tool-wrap"><form class="gen-form" onsubmit="event.preventDefault();browserGenerate('iphonechat')"><div class="gen-field"><label>Pesan</label><textarea id="ipText" rows="3">Earth without art is just eh 🌍🎨✨</textarea></div><div class="gen-field"><label>Waktu</label><input id="ipTime" value="16.34"></div><div class="gen-field"><label>Foto (opsional)</label><input id="ipPhoto" type="file" accept="image/*"></div><button class="btn btn-primary btn-full" type="submit">Generate PNG</button></form><div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="ipCanvas" width="941" height="1671"></canvas></div><div class="status-bar" id="ipStatus">Siap generate.</div><button class="btn btn-download" onclick="browserDownload('ipCanvas','iphone-chat')">Download PNG</button></div></div></section></div>
+<div class="page" id="page-tiktokchat"><section class="hero" style="min-height:auto;padding-bottom:32px"><div class="hero-meta"><span class="dot"></span> TikTok Chat</div><h1><span class="word">TikTok</span> <span class="word italic">Chat</span></h1><p class="hero-tagline">Mockup chat TikTok dibuat di browser.</p></section><section><div class="tool-wrap"><form class="gen-form" onsubmit="event.preventDefault();browserGenerate('tiktokchat')"><div class="gen-field"><label>Nama</label><input id="ttName" value="Someone"></div><div class="gen-field"><label>Pesan</label><textarea id="ttText" rows="3">Hai, apa kabar?</textarea></div><div class="gen-field"><label>Foto profil</label><input id="ttAvatar" type="file" accept="image/*"></div><button class="btn btn-primary btn-full" type="submit">Generate PNG</button></form><div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="ttCanvas" width="1080" height="1500"></canvas></div><div class="status-bar" id="ttStatus">Siap generate.</div><button class="btn btn-download" onclick="browserDownload('ttCanvas','tiktok-chat')">Download PNG</button></div></div></section></div>
+
+<!-- KKJ -->
+<div class="page" id="page-kkj">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Kartu Keterangan Jomok</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Kartu</span><span class="word italic">Jomok</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Kartu Keterangan Jomok Kekaisaran Rongawi. PNG 1000x600.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">01 / KKJ</div><h2 class="section-title">Terbitkan <span class="italic">Kartu</span></h2></div>
+    <div class="gen-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Nama Lengkap</label><input type="text" id="kkjName" placeholder="cth: Budi Santoso" value="Budi Santoso"></div>
+        <div class="gen-row">
+          <div class="gen-field"><label>Umur</label><input type="number" id="kkjAge" min="18" max="37" value="21"></div>
+          <div class="gen-field"><label>Level Jomok (0-10)</label><input type="number" id="kkjLevel" min="0" max="10" value="7"></div>
+        </div>
+        <div class="gen-field"><label>Domisili</label><input type="text" id="kkjCity" placeholder="cth: Ngawi Tengah" value="Robogor, Kekaisaran Rongawi"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="randomizeKkj()">Acak Data Jomok</button>
+      </form>
+      <div>
+        <div class="card-preview-wrap">
+          <div class="card-scale-wrapper" id="kkjCardScaleWrapper">
+            <div class="live-card" id="kkjLiveCard">
+              <div class="card-head">
+                <div class="card-brand"><div class="card-brand-mark">R</div><div><div class="card-brand-text">Kekaisaran Rongawi</div><div class="card-brand-sub">Departemen Keterangan Jomok</div></div></div>
+                <div class="card-serial">Nomor Surat<strong id="kkjCardSerial">KSR-4221-1337</strong><div class="form-text">Monarki Hibrida Federal - 567 SM</div></div>
+              </div>
+              <div class="card-title-row">
+                <div class="card-title">Kartu Keterangan Jomok</div>
+                <div><div class="card-motto">Himme Zovaste Rongawe</div><div class="card-motto-sub">Kerajaan - 567 SM - Jomoknisme (JMK5)</div></div>
+              </div>
+              <div class="card-body">
+                <div class="card-photo-area">
+                  <div class="card-photo-box"><div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div><div class="card-photo-placeholder"><span>FOTO</span><span>3x4</span></div></div>
+                  <div class="card-photo-label">Pas Foto - 3x4</div>
+                </div>
+                <div class="card-fields">
+                  <div><div class="card-field-label">Nama Lengkap</div><div class="card-field-value name-val" id="kkjCardName">BUDI SANTOSO</div><div class="card-status-row"><div class="card-status-pill" id="kkjCardStatus">TERVERIFIKASI</div><div class="card-title-field" id="kkjCardTitleField">Jomok Sejati, JMK5</div></div></div>
+                  <hr class="card-divider">
+                  <div class="card-fields-row">
+                    <div><div class="card-field-label">Umur</div><div class="card-field-value" id="kkjCardAge">21 TAHUN</div></div>
+                    <div><div class="card-field-label">Keterangan</div><div class="card-field-value" id="kkjCardNote" style="font-size: 16px;">JOMOK SEJATI, AMANAH</div></div>
+                  </div>
+                  <div><div class="card-field-label">Domisili</div><div class="card-field-value" id="kkjCardCity" style="font-size: 19px;">ROBOGOR, KEKAISARAN RONGAWI</div></div>
+                  <div><div class="card-field-label">Level Jomok</div><div class="card-level-row"><div class="card-level" id="kkjCardLevelBars"></div><div class="card-level-text" id="kkjCardLevelText">7/10</div></div></div>
+                </div>
+              </div>
+              <div class="card-memo-area">
+                <div><div class="card-memo-label">Catatan Petugas - Himme Zovaste Rongawe</div><div class="card-memo" id="kkjCardMemo">Telah diperiksa oleh tim KKJ per UUN DNKR No. 1/567 SM.</div></div>
+                <div class="card-sign"><div class="card-sign-line"></div><div class="card-sign-title">Pengurus KKJ</div><div class="card-sign-sub">Pejabat Keterangan Jomok</div></div>
+              </div>
+              <div class="card-footer">
+                <div class="card-footer-left"><div>Departemen Keterangan Jomok - Mostakaytukam - 567 SM - Jomoknisme (JMK5)</div><div class="card-barcode" id="kkjCardBarcode"></div></div>
+                <div class="card-footer-right"><div id="kkjCardDate">TERBIT 20.12.2026</div><div class="serial" id="kkjCardSerialFooter">KSR-4221-1337</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="download-section"><button type="button" class="btn btn-download" onclick="downloadKkjPng()">Download PNG</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- BRAT VIDEO -->
+<div class="page" id="page-bratvid">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Brat Video Generator</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Brat</span><span class="word italic">Video</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Video style Brat dengan animasi bounce per kata. WebM 60 FPS.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">02 / BRAT VIDEO</div><h2 class="section-title">Buat <span class="italic">Videomu</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Teks</label><input type="text" id="bratText" placeholder="cth: BIG MONEY NEVER COMES CLEAN" value="BIG MONEY NEVER COMES CLEAN"></div>
+        <div class="gen-field"><label>Theme</label><div class="theme-selector"><button type="button" class="theme-btn theme-white active" onclick="setBratTheme('white', this)">White</button><button type="button" class="theme-btn theme-black" onclick="setBratTheme('black', this)">Black</button><button type="button" class="theme-btn theme-green" onclick="setBratTheme('green', this)">Green</button></div></div>
+        <div class="gen-field"><label>Blur</label><div class="blur-selector"><button type="button" class="blur-btn active" onclick="setBratBlur(0, this)">0</button><button type="button" class="blur-btn" onclick="setBratBlur(1, this)">1</button><button type="button" class="blur-btn" onclick="setBratBlur(2, this)">2</button><button type="button" class="blur-btn" onclick="setBratBlur(3, this)">3</button></div></div>
+        <div class="gen-field"><label>Hold Duration (detik)</label><input type="number" id="bratHold" min="0.5" max="5" step="0.1" value="1.5"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateBratVideo()">Generate Video</button>
+        <button type="button" class="btn btn-full" onclick="downloadBratFrame()">Download Frame (PNG)</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="bratCanvas" width="1000" height="1000"></canvas></div><div class="status-bar" id="bratStatus">Siap generate.</div></div>
+    </div>
+  </section>
+</div>
+
+<!-- BRAT 3 -->
+<div class="page" id="page-brat3">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Brat 3 Layer</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Brat</span><span class="word italic">3 Layer</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Gambar Brat dengan 3 layer teks. PNG 1000x1000.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">03 / BRAT 3</div><h2 class="section-title">Buat <span class="italic">Gambar</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Top Text</label><input type="text" id="brat3Top" value="bego tolol"></div>
+        <div class="gen-field"><label>Mid Text</label><input type="text" id="brat3Mid" value="anak hebat"></div>
+        <div class="gen-field"><label>Bottom Text</label><input type="text" id="brat3Bot" value="goblok banget"></div>
+        <div class="gen-field"><label>Blur</label><div class="blur-selector"><button type="button" class="blur-btn active" onclick="setBrat3Blur(0, this)">0</button><button type="button" class="blur-btn" onclick="setBrat3Blur(1, this)">1</button><button type="button" class="blur-btn" onclick="setBrat3Blur(2, this)">2</button><button type="button" class="blur-btn" onclick="setBrat3Blur(3, this)">3</button></div></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateBrat3()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="brat3Canvas" width="1000" height="1000"></canvas></div><div class="status-bar" id="brat3Status">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadBrat3()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- FAKE DANA -->
+<div class="page" id="page-fakedana">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Fake Saldo DANA</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Fake</span><span class="word italic">DANA</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Generator fake saldo DANA. Input nominal aja.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">04 / FAKE DANA</div><h2 class="section-title">Buat <span class="italic">Saldo</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Nominal Saldo</label><input type="text" id="danaAmount" placeholder="cth: 50.000" value="50.000"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateFakeDana()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="danaCanvas" width="841" height="1870"></canvas></div><div class="status-bar" id="danaStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadFakeDana()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- FAKE OVO -->
+<div class="page" id="page-fakeovo">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Fake Saldo OVO</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Fake</span><span class="word italic">OVO</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Generator fake saldo OVO. Input nominal aja.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">05 / FAKE OVO</div><h2 class="section-title">Buat <span class="italic">Saldo</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Nominal Saldo</label><input type="text" id="ovoAmount" placeholder="cth: 5000002828" value="5000002828"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateFakeOvo()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="ovoCanvas" width="841" height="1870"></canvas></div><div class="status-bar" id="ovoStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadFakeOvo()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- FAKE CALL iOS -->
+<div class="page" id="page-fakecall">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Fake Call iOS</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Fake</span><span class="word italic">Call iOS</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Screenshot panggilan iOS. Upload foto avatar + nama + durasi.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">06 / FAKE CALL</div><h2 class="section-title">Buat <span class="italic">Panggilan</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Nama Kontak</label><input type="text" id="callName" placeholder="cth: my heart ❤️" value="my heart ❤️"></div>
+        <div class="gen-field"><label>Durasi Panggilan</label><input type="text" id="callDuration" placeholder="cth: 01:00:39" value="01:00:39"></div>
+        <div class="gen-field"><label>Foto Avatar</label><div class="file-input-wrap"><input type="file" id="callAvatar" accept="image/*"><span class="icon">[+]</span><p id="callAvatarName">Tap untuk upload foto avatar</p></div></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateFakeCall()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="callCanvas" width="841" height="1870"></canvas></div><div class="status-bar" id="callStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadFakeCall()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- JARVIS MEME -->
+<div class="page" id="page-jarvis">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Jarvis Meme</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Jarvis</span><span class="word italic">Meme</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Meme Jarvis dengan teks custom di atas.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">07 / JARVIS</div><h2 class="section-title">Buat <span class="italic">Meme</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Teks Meme</label><input type="text" id="jarvisText" placeholder="cth: Jarvis, tolong..." value="Jarvis, tolong diapakan dulu apa itu biar ga apa kali"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateJarvis()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="jarvisCanvas" width="735" height="678"></canvas></div><div class="status-bar" id="jarvisStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadJarvis()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- IG QUOTE CHAT -->
+<div class="page" id="page-igqc">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> IG Quote Chat</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">IG</span><span class="word italic">Quote Chat</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Instagram quote chat style. Teks + gambar opsional.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">08 / IG QUOTE</div><h2 class="section-title">Buat <span class="italic">Quote</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Teks Quote</label><input type="text" id="igqcText" placeholder="cth: Ini tuh namanya pap dari my mbg yh 🌹🌹" value="Ini tuh namanya pap dari my mbg yh 🌹🌹"></div>
+        <div class="gen-field"><label>URL Gambar (Opsional)</label><input type="text" id="igqcImg" placeholder="https://..." value=""></div>
+        <div class="gen-field"><label>Menu Time</label><input type="text" id="igqcTime" placeholder="cth: SAB 15.28" value="SAB 15.28"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateIgqc()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="igqcCanvas" width="878" height="1791"></canvas></div><div class="status-bar" id="igqcStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadIgqc()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- BEAUTIFUL MEME -->
+<div class="page" id="page-beautiful">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Beautiful Meme</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Beautiful</span><span class="word italic">Meme</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">2 image beautiful meme template.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">09 / BEAUTIFUL</div><h2 class="section-title">Buat <span class="italic">Meme</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Foto 1</label><input type="file" id="beautifulImg1" accept="image/*"></div>
+        <div class="gen-field"><label>Foto 2</label><input type="file" id="beautifulImg2" accept="image/*"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateBeautiful()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="beautifulCanvas" width="1217" height="1280"></canvas></div><div class="status-bar" id="beautifulStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadBeautiful()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<!-- DRAKE MEME -->
+<div class="page" id="page-drake">
+  <section class="hero" style="min-height: auto; padding-bottom: 40px;">
+    <div class="hero-meta"><span class="dot"></span> Drake Meme</div>
+    <h1 style="margin-bottom: 16px;"><span class="word">Drake</span><span class="word italic">Meme</span></h1>
+    <p class="hero-tagline" style="margin-bottom: 0;">Drake Hotline Bling meme dengan 2 teks.</p>
+  </section>
+  <section>
+    <div class="section-head"><div class="section-num">10 / DRAKE</div><h2 class="section-title">Buat <span class="italic">Meme</span></h2></div>
+    <div class="tool-wrap">
+      <form class="gen-form" onsubmit="event.preventDefault();">
+        <div class="gen-field"><label>Teks 1 (Ditolak)</label><input type="text" id="drakeText1" placeholder="cth: Femboy" value="Femboy"></div>
+        <div class="gen-field"><label>Teks 2 (Disukai)</label><input type="text" id="drakeText2" placeholder="cth: Tomboy" value="Tomboy"></div>
+        <button type="button" class="btn btn-primary btn-full" onclick="generateDrake()">Generate PNG</button>
+      </form>
+      <div class="tool-canvas-wrap"><div class="tool-canvas-container"><canvas id="drakeCanvas" width="1200" height="1200"></canvas></div><div class="status-bar" id="drakeStatus">Siap generate.</div><button type="button" class="btn btn-download" onclick="downloadDrake()">Download PNG</button></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="footer-bottom">
+    <span>TOOLS HUB · 2026</span>
+    <span>Canvas Toolkit · 10 Browser Tools</span>
+    <span>v. 2.0.0</span>
+  </div>
+</footer>
+
+<script>
+// ===== ORBIT BACKGROUND =====
+(() => {
+  const canvas = document.getElementById('orbit-bg');
+  const ctx = canvas.getContext('2d');
+  const TAU = Math.PI * 2;
+  const THEME = 'paper';
+  const COLORS = {
+    dark:  { bg:'#0a0a0d', rgb:'255,255,255', grid:'rgba(255,255,255,0.035)', ring:'rgba(255,255,255,0.14)', vig:'rgba(0,0,0,0.55)' },
+    paper: { bg:'#f1e8d3', rgb:'29,42,64',    grid:'rgba(29,42,64,0.05)',    ring:'rgba(29,42,64,0.16)',   vig:'rgba(29,42,64,0.10)' },
+  }[THEME];
+  const SPEED = 0.05, COUNT = 120;
+  let W, H, DPR, parts = [];
+  const mouse = { x:0, y:0, tx:0, ty:0 };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  function resize(){ DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; canvas.width = W * DPR; canvas.height = H * DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+  function build(){ parts = []; const maxR = Math.hypot(W,H)/2 + 80; for(let i=0;i<COUNT;i++){ const t = Math.random(); parts.push({ r: 90 + Math.sqrt(t) * (maxR - 90), a: rnd(0, TAU), w: rnd(4,13), h: rnd(8,52), alpha: rnd(0.05, 0.26), spin: rnd(0.55, 1.35), dir: Math.random() < 0.5 ? 1 : -1, kind: Math.random() < 0.22 ? 'corner' : (Math.random() < 0.45 ? 'dot' : 'bar'), arm: rnd(9, 20) }); } }
+  function drawGrid(){ ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1; const step = 96; ctx.beginPath(); for(let x=(W/2)%step; x<W; x+=step){ ctx.moveTo(x,0); ctx.lineTo(x,H); } for(let y=(H/2)%step; y<H; y+=step){ ctx.moveTo(0,y); ctx.lineTo(W,y); } ctx.stroke(); }
+  function drawRing(cx, cy, t){ const rings = [{ r:150, n:48, sp: 0.18, len:10, a:0.10 },{ r:118, n:36, sp:-0.26, len: 7, a:0.08 }]; ctx.lineWidth = 1.4; for(const R of rings){ ctx.strokeStyle = COLORS.ring; ctx.globalAlpha = R.a * 6; for(let i=0;i<R.n;i++){ const ang = i/R.n*TAU + t*R.sp; const x1 = cx + Math.cos(ang)*R.r, y1 = cy + Math.sin(ang)*R.r; const x2 = cx + Math.cos(ang)*(R.r+R.len), y2 = cy + Math.sin(ang)*(R.r+R.len); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); } ctx.globalAlpha = 1; } }
+  let last = performance.now();
+  function frame(now){ const dt = Math.min(0.05, (now-last)/1000); last = now; const t = now/1000; mouse.x += (mouse.tx - mouse.x) * 0.04; mouse.y += (mouse.ty - mouse.y) * 0.04; ctx.fillStyle = COLORS.bg; ctx.fillRect(0,0,W,H); drawGrid(); const cx = W/2 + mouse.x*24, cy = H/2 + mouse.y*24; drawRing(cx - 140, cy - 40, t); const squash = 0.78; for(const p of parts){ const ang = p.a + t * SPEED * p.spin * p.dir; const x = cx + Math.cos(ang) * p.r; const y = cy + Math.sin(ang) * p.r * squash; if(x < -60 || x > W+60 || y < -60 || y > H+60) continue; ctx.globalAlpha = p.alpha; ctx.fillStyle = `rgb(${COLORS.rgb})`; ctx.strokeStyle = `rgb(${COLORS.rgb})`; if(p.kind === 'bar'){ ctx.fillRect(x, y - p.h/2, p.w, p.h); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x+p.w/2, y - p.h/2 - p.h*0.35); ctx.lineTo(x+p.w/2, y - p.h/2); ctx.moveTo(x+p.w/2, y + p.h/2); ctx.lineTo(x+p.w/2, y + p.h/2 + p.h*0.3); ctx.stroke(); } else if(p.kind === 'corner'){ ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y+p.arm); ctx.lineTo(x, y); ctx.lineTo(x+p.arm, y); ctx.stroke(); } else { ctx.fillRect(x, y, 2, 2); } } ctx.globalAlpha = 1; const g = ctx.createRadialGradient(cx, cy, Math.min(W,H)*0.25, cx, cy, Math.max(W,H)*0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, COLORS.vig); ctx.fillStyle = g; ctx.fillRect(0,0,W,H); if(!reduce) requestAnimationFrame(frame); }
+  addEventListener('resize', () => { resize(); build(); });
+  addEventListener('mousemove', e => { mouse.tx = (e.clientX/W - 0.5) * 2; mouse.ty = (e.clientY/H - 0.5) * 2; });
+  resize(); build(); requestAnimationFrame(frame);
+})();
+
+// ===== LENIS =====
+const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+requestAnimationFrame(raf);
+
+// ===== PAGE SWITCHING =====
+function switchPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + pageId);
+  if (target) {
+    target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setTimeout(() => {
+      if (pageId === 'home') initHomeAnimations();
+      else if (pageId === 'tools') { gsap.to('#page-tools .hero .word', { y: 0, opacity: 1, duration: 0.8, stagger: 0.05, ease: 'power3.out' }); }
+      else if (pageId === 'kkj') { initKkjAnimations(); updateKkjCard(); }
+      else if (pageId === 'bratvid') initBratVideoPreview();
+      else if (pageId === 'brat3') generateBrat3();
+      else if (pageId === 'fakedana') generateFakeDana();
+      else if (pageId === 'fakeovo') generateFakeOvo();
+      else if (pageId === 'fakecall') generateFakeCall();
+      else if (pageId === 'jarvis') generateJarvis();
+      else if (pageId === 'igqc') generateIgqc();
+      else if (pageId === 'beautiful') generateBeautiful();
+      else if (pageId === 'drake') generateDrake();
+      else if (['waquote','igstory','iphonechat','tiktokchat'].includes(pageId)) { /* browser-native generators wait for user input */ }
+    }, 100);
+  }
+}
+
+// ===== MENU =====
+const menuBtn = document.getElementById('menuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+menuBtn.addEventListener('click', () => { menuBtn.classList.toggle('active'); mobileMenu.classList.toggle('open'); });
+function closeMenu() { menuBtn.classList.remove('active'); mobileMenu.classList.remove('open'); }
+
+// ===== GSAP =====
+gsap.registerPlugin(ScrollTrigger);
+function initHomeAnimations() {
+  gsap.to('#page-home .hero .word', { y: 0, opacity: 1, duration: 1, stagger: 0.05, ease: "power3.out", delay: 0.1 });
+  gsap.to('#page-home .hero-tagline, #page-home .hero-cta', { y: 0, opacity: 1, duration: 0.8, stagger: 0.05, ease: "power3.out", delay: 0.5 });
+  gsap.utils.toArray('#page-home .tool-card').forEach((card, i) => {
+    gsap.to(card, { scrollTrigger: { trigger: card, start: "top 85%", toggleActions: "play none none reverse" }, y: 0, opacity: 1, duration: 0.8, delay: i * 0.05, ease: "power3.out" });
+  });
+}
+initHomeAnimations();
+function initKkjAnimations() {
+  gsap.to('#page-kkj .hero .word', { y: 0, opacity: 1, duration: 1, stagger: 0.05, ease: "power3.out", delay: 0.1 });
+  gsap.to('#page-kkj .hero-tagline', { y: 0, opacity: 1, duration: 0.8, ease: "power3.out", delay: 0.5 });
+}
+
+// ===== KKJ LOGIC =====
+const KKJ_CARD_W = 1000, KKJ_CARD_H = 600;
+const kkjLiveCard = document.getElementById('kkjLiveCard');
+const kkjScaleWrapper = document.getElementById('kkjCardScaleWrapper');
+function updateKkjCardScale() { const wrapWidth = kkjScaleWrapper.clientWidth; const scale = Math.min(0.86, wrapWidth / KKJ_CARD_W); kkjLiveCard.style.transform = `scale(${scale})`; kkjScaleWrapper.style.height = (KKJ_CARD_H * scale) + 'px'; }
+window.addEventListener('resize', updateKkjCardScale);
+new ResizeObserver(updateKkjCardScale).observe(kkjScaleWrapper);
+updateKkjCardScale();
+
+const KKJ_DATA = {
+  names: ['Budi Santoso','Siti Rahayu','Agus Wijaya','Rina Kartika','Dwi Prasetyo','Wulan Sari','Joko Susilo','Nur Aini','Rudi Hartono','Maya Lestari','Bambang Supriadi','Dewi Anggraini','Teguh Purnomo','Sri Wahyuni','Eko Saputra','Yuni Handayani','Hendra Gunawan','Putri Maharani','Asep Sunandar','Fitriani','Rahmat Hidayat','Intan Permata','Slamet Riyadi','Lilis Suryani','Bagus Setiawan','Ning Tyas','Taufik Hidayat','Rina Kartini','Yusuf Maulana','Ayu Wulandari','Rusdi Omaygot'],
+  titles: ['Jomok Sejati, JMK5','Pelindung Al-Ghazw',"Penjaga Sifr al-Qadha'if",'Warga Kehormatan Ambasia','Saksi Perang Saudara Ngawi','Hafiz Kitab Rongawi Kuno','Ksatria Ordo Jomoknisme','Bang Jomok Senior, DPC','Pengurus Besar Al-Ghazw','Anggota Istana Mostakaytukam','Pendiri Asgor Cukur Club','Veteran Perang Babi 2022','Bendahara Jomok Wilayah','Hakim Mahkamah Jomok','Penasihat Kaisar, JMK5','Kepala Suku Jomok Pesisir','Jenderal Cukur Rambut, Ar-rusdi'],
+  cities: ['Robogor, Kekaisaran Rongawi','Ambagrad, Rongawi Barat','Mostakaytukam, Rongawi Barat','Ngawi Tengah, Blok M','Bogor-Ngawi, Asgor','Rusdigard, Rongawi Barat','Seronok Town, Rongawi Selatan','Stantenburg, Rongawi Utara','Ambasia, Distrik Pelabuhan','Sifr al-Kot, Rongawi Timur','Ngawi Timur, Asgor Raya','Bogenglandia, Rongawi Barat','Kampung Cukur, Rusdigard','Pesisir Jomok, Rongawi Selatan','Al-Ghazw, Zona Perbatasan','Stasiun Mostakaytukam, Blok 7','Pelabuhan Ambasia, Dermaga 3','Ngawi, Bogenglandia'],
+  notes: { low: ['Jomok pemula, baru daftar','Jomok gagal rehabilitasi','Jomok musiman, tetap sah','Jomok harian, bukan musiman','Jomok amatir, masih bimbel','Jomok coba-coba, belum diakui','Jomok magang, diamati 24 jam','Jomok dadakan, baru viral'], mid: ['Jomok sejati, amanah','Jomok aktif, taat perintah','Jomok sesuai ajaran Jomoknisme','Jomok komunal, rajin setor','Jomok bonsai, tumbuh lambat','Jomok penurut, rajin setor','Jomok agamis, rajin Ambasia','Jomok relawan Perang Babi'], high: ['Jomok kelas kakap, berlisensi','Jomok turun-temurun, resmi','Jomok akut, tak ada harapan','Jomok pelopor JMK5','Jomok mendunia, asli Ngawi','Jomok ilegal, tetap dilindungi','Jomok mahal, harus diundang','Jomok senior, sakti sejak lahir','Jomok sejati, pemenang BABI 2022'] },
+  statuses: { low: ['dalam peninjauan','dibatasi','kadaluarsa','sementara'], mid: ['aktif','terverifikasi','dilindungi'], high: ['terverifikasi','dilindungi','aktif'] },
+  memos: ["Telah diperiksa oleh tim KKJ per UUN DNKR No. 1/567 SM dan Kitab Rongawi Kuno (Sifr al-Qadha'if). Yang bersangkutan terbukti jomok sejak lahir.","Hasil sidang tertutup Majelis Jomok: pemegang kartu dinyatakan jomok murni tanpa unsur khianat.","Berdasarkan laporan warga dan verifikasi lapangan Asgor, yang bersangkutan tercatat aktif menjomok sejak tahun 2019.","Catatan petugas: pernah mengikuti pelatihan jomok di Ambasia, pulang dengan gelar tambahan.","Yang bersangkutan mengaku jomok di bawah tekanan. Setelah ditinjau ulang, pengakuan tidak terbukti dan kartu tetap diterbitkan.","Disetujui oleh DPC Ngawi Tengah. Yang bersangkutan berjanji setia pada JMK5.","Sesuai Putusan Jomok No. 404/567 SM, pemegang kartu berhak atas seluruh fasilitas kekaisaran.","Verifikasi ulang gagal dua kali karena petugas terkecoh topi. Setelah topi dilepas, ditemukan bukti kuat.","Terdapat di arsip Sifr al-Qadha'if dengan nomor gudang 12-B.","Yang bersangkutan berjasa menjaga Rusdigard selama Perang Saudara Ngawi.","Tukang Cukur Asgor (Asli Bogor). Lulusan Institut Cukur Rambut Bogor, pendiri Ngawi Musical, cucu Ambatukam Omaygot."]
+};
+
+function kkjPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function kkjRand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function kkjFnv1a(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function kkjMakeSerial(seed) { let h = 0; for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0; return `KSR-${String((h % 9000) + 1000)}-${String((((h >>> 7) % 9000) + 1000))}`; }
+function kkjGenerateBarcode(seedStr) { const container = document.getElementById('kkjCardBarcode'); container.innerHTML = ''; let hsh = kkjFnv1a(seedStr); const next = () => { hsh ^= hsh << 13; hsh ^= hsh >>> 17; hsh ^= hsh << 5; return (hsh >>> 0) / 4294967295; }; let cx = 0; const totalW = 170; let i = 0; while (cx < totalW) { const bw = 1 + Math.floor(next() * 3); if (i % 2 === 0) { const span = document.createElement('span'); span.style.height = (40 + next() * 60) + '%'; span.style.width = Math.min(bw, totalW - cx) + 'px'; container.appendChild(span); } cx += bw + 1 + Math.floor(next() * 2); i++; } }
+function kkjFmtDate(d) { const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`; }
+
+function updateKkjCard() {
+  const name = document.getElementById('kkjName').value.trim() || 'Budi Santoso';
+  const age = document.getElementById('kkjAge').value || 21;
+  const level = Math.min(10, Math.max(0, parseInt(document.getElementById('kkjLevel').value) || 7));
+  const city = document.getElementById('kkjCity').value.trim() || 'Robogor';
+  const band = level <= 3 ? 'low' : (level <= 6 ? 'mid' : 'high');
+  const note = kkjPick(KKJ_DATA.notes[band]);
+  const status = kkjPick(KKJ_DATA.statuses[band]);
+  const memo = kkjPick(KKJ_DATA.memos);
+  const title = level >= 8 && name.toLowerCase().includes('rusdi') ? 'Jenderal Cukur Rambut, Ar-rusdi' : kkjPick(KKJ_DATA.titles);
+  const serial = kkjMakeSerial(name);
+  document.getElementById('kkjCardSerial').textContent = serial;
+  document.getElementById('kkjCardSerialFooter').textContent = serial;
+  const nameEl = document.getElementById('kkjCardName'); nameEl.textContent = name.toUpperCase(); nameEl.style.fontSize = name.length > 28 ? '20px' : name.length > 22 ? '24px' : name.length > 16 ? '30px' : '42px';
+  document.getElementById('kkjCardAge').textContent = age + ' TAHUN';
+  document.getElementById('kkjCardCity').textContent = city.toUpperCase();
+  document.getElementById('kkjCardNote').textContent = note.toUpperCase();
+  document.getElementById('kkjCardStatus').textContent = status.toUpperCase();
+  document.getElementById('kkjCardTitleField').textContent = title;
+  document.getElementById('kkjCardMemo').textContent = memo;
+  document.getElementById('kkjCardLevelText').textContent = level + '/10';
+  document.getElementById('kkjCardDate').textContent = 'TERBIT ' + kkjFmtDate(new Date());
+  const barsContainer = document.getElementById('kkjCardLevelBars');
+  barsContainer.innerHTML = '';
+  for (let i = 0; i < 10; i++) { const span = document.createElement('span'); if (i < level) { span.classList.add('on'); if (i >= 5) span.classList.add('high'); } barsContainer.appendChild(span); }
+  kkjGenerateBarcode(name + serial);
+}
+
+function randomizeKkj() {
+  document.getElementById('kkjName').value = kkjPick(KKJ_DATA.names);
+  document.getElementById('kkjAge').value = kkjRand(18, 37);
+  document.getElementById('kkjLevel').value = kkjRand(0, 10);
+  document.getElementById('kkjCity').value = kkjPick(KKJ_DATA.cities);
+  updateKkjCard();
+  const currentScale = parseFloat(kkjLiveCard.style.transform.replace(/[^0-9.]/g, '')) || 1;
+  gsap.fromTo(kkjLiveCard, { scale: currentScale * 0.95, rotateX: 5, rotateY: -5 }, { scale: currentScale, rotateX: 0, rotateY: 0, duration: 0.4, ease: "power3.out" });
+}
+
+['kkjName', 'kkjAge', 'kkjLevel', 'kkjCity'].forEach(id => { document.getElementById(id).addEventListener('input', updateKkjCard); });
+
+async function downloadKkjPng() {
+  const btn = event.target; const originalText = btn.textContent; btn.disabled = true; btn.textContent = 'Generating...';
+  try {
+    const originalTransform = kkjLiveCard.style.transform; kkjLiveCard.style.transform = 'none';
+    const canvas = await html2canvas(kkjLiveCard, { width: KKJ_CARD_W, height: KKJ_CARD_H, scale: 2, backgroundColor: '#f4ecd9', useCORS: true, logging: false, windowWidth: KKJ_CARD_W, windowHeight: KKJ_CARD_H });
+    kkjLiveCard.style.transform = originalTransform;
+    canvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); const name = document.getElementById('kkjName').value || 'kartu-jomok'; a.download = `KKJ-${name.replace(/\s+/g, '-')}-${Date.now()}.png`; a.href = url; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); btn.textContent = 'Downloaded!'; setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000); }, 'image/png');
+  } catch (err) { console.error(err); btn.textContent = 'Gagal'; setTimeout(() => { btn.textContent = originalText; btn.disabled = false; }, 2000); }
+}
+
+// ===== BRAT VIDEO =====
+let bratState = { theme: 'white', blur: 0 };
+const bratCanvas = document.getElementById('bratCanvas');
+const bratCtx = bratCanvas.getContext('2d');
+function setBratTheme(theme, btn) { bratState.theme = theme; document.querySelectorAll('#page-bratvid .theme-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); initBratVideoPreview(); }
+function setBratBlur(blur, btn) { bratState.blur = blur; document.querySelectorAll('#page-bratvid .blur-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); initBratVideoPreview(); }
+const BRAT_THEMES = { white: { bg: '#ffffff', text: '#000000' }, black: { bg: '#000000', text: '#ffffff' }, green: { bg: '#8ace00', text: '#000000' } };
+
+function wrapTextBrat(ctx, text, maxWidth, fontSize) { ctx.font = `${fontSize}px Impact, sans-serif`; const words = text.split(' '); const lines = []; let cur = ''; for (const word of words) { const test = cur ? cur + ' ' + word : word; if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = word; } else { cur = test; } } if (cur) lines.push(cur); return lines; }
+function measureWordBrat(ctx, word, fontSize) { ctx.font = `${fontSize}px Impact, sans-serif`; return ctx.measureText(word).width; }
+function findBestFontSizeBrat(ctx, text, maxWidth, maxHeight, lineGap) { let lo = 10, hi = 700, best = lo; while (lo <= hi) { const mid = Math.floor((lo + hi) / 2); const lines = wrapTextBrat(ctx, text, maxWidth, mid); const longestWord = Math.max(...text.split(' ').map(w => measureWordBrat(ctx, w, mid))); const totalHeight = lines.length * (mid + lineGap) - lineGap; if (longestWord <= maxWidth && totalHeight <= maxHeight) { best = mid; lo = mid + 1; } else { hi = mid - 1; } } return best; }
+function calculateWordLayoutBrat(ctx, fullText, maxWidth, maxHeight, lineGap, margin, padding, boxSize) { const fontSize = findBestFontSizeBrat(ctx, fullText, maxWidth, maxHeight, lineGap); ctx.font = `${fontSize}px Impact, sans-serif`; const defaultSpaceWidth = ctx.measureText(' ').width; const fullLines = wrapTextBrat(ctx, fullText, maxWidth, fontSize); const totalTextHeight = fullLines.length * (fontSize + lineGap) - lineGap; const startY = margin + (boxSize - totalTextHeight) / 2; const wordLayouts = []; let currentY = startY; for (let l = 0; l < fullLines.length; l++) { const line = fullLines[l]; const lineWords = line.split(' ').filter(Boolean); const isLastLine = (l === fullLines.length - 1); const totalWordsW = lineWords.reduce((acc, w) => acc + measureWordBrat(ctx, w, fontSize), 0); let spaceBetween = defaultSpaceWidth; if (!isLastLine && lineWords.length > 1) spaceBetween = (maxWidth - totalWordsW) / (lineWords.length - 1); let currentX = margin + padding; for (const word of lineWords) { const wordW = measureWordBrat(ctx, word, fontSize); wordLayouts.push({ text: word, x: currentX, y: currentY, w: wordW, h: fontSize }); currentX += wordW + spaceBetween; } currentY += fontSize + lineGap; } return { fontSize, wordLayouts }; }
+function easeOutBack(x) { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+function drawBratFrame(ctx, wordLayouts, fontSize, wordStates, theme, blurAmount, highlightProgress, margin, boxSize) {
+  const selectedTheme = BRAT_THEMES[theme] || BRAT_THEMES.white;
+  const size = 1000; const x = margin, y = margin, w = boxSize, h = boxSize;
+  ctx.fillStyle = selectedTheme.bg; ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = selectedTheme.bg; ctx.fillRect(x, y, w, h);
+  if (!wordLayouts || wordLayouts.length === 0) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = selectedTheme.text; ctx.font = `${fontSize}px Impact, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  if (blurAmount > 0) ctx.filter = `blur(${blurAmount}px)`;
+  for (let idx = 0; idx < wordLayouts.length; idx++) {
+    const item = wordLayouts[idx]; const state = wordStates[idx] || { scale: 0, alpha: 0, visible: false };
+    if (!state.visible) continue;
+    const centerX = item.x + item.w / 2; const centerY = item.y + fontSize / 2;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, state.alpha));
+    if (state.scale !== 1.0) { ctx.translate(centerX, centerY); ctx.scale(state.scale, state.scale); ctx.translate(-centerX, -centerY); }
+    ctx.fillText(item.text, item.x, item.y); ctx.restore();
+  }
+  if (highlightProgress > 0 && highlightProgress <= 1) {
+    const totalDist = boxSize * 2.8; const curr = margin - boxSize * 1.0 + highlightProgress * totalDist; const sweepW = boxSize * 0.95;
+    const grad = ctx.createLinearGradient(curr, curr, curr + sweepW, curr + sweepW);
+    grad.addColorStop(0.00, 'rgba(255, 255, 255, 0)'); grad.addColorStop(0.10, 'rgba(255, 255, 255, 0.35)'); grad.addColorStop(0.25, 'rgba(255, 255, 255, 0.95)'); grad.addColorStop(0.38, 'rgba(255, 255, 255, 0.35)'); grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.05)'); grad.addColorStop(0.52, 'rgba(255, 255, 255, 0.05)'); grad.addColorStop(0.60, 'rgba(255, 255, 255, 0.35)'); grad.addColorStop(0.75, 'rgba(255, 255, 255, 0.95)'); grad.addColorStop(0.88, 'rgba(255, 255, 255, 0.35)'); grad.addColorStop(1.00, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad; ctx.fillRect(margin, margin, boxSize, boxSize);
+  }
+  ctx.restore();
+}
+
+let bratWordLayouts = null, bratFontSize = 0;
+function initBratVideoPreview() { const text = document.getElementById('bratText').value || 'BIG MONEY NEVER COMES CLEAN'; const margin = 70, padding = 40, boxSize = 1000 - margin * 2; const lineGap = 15; const maxWidth = boxSize - padding * 2; const maxHeight = boxSize - padding * 2; const { fontSize, wordLayouts } = calculateWordLayoutBrat(bratCtx, text, maxWidth, maxHeight, lineGap, margin, padding, boxSize); bratWordLayouts = wordLayouts; bratFontSize = fontSize; const allVisible = wordLayouts.map(() => ({ scale: 1.0, alpha: 1.0, visible: true })); drawBratFrame(bratCtx, wordLayouts, fontSize, allVisible, bratState.theme, bratState.blur, 0, margin, boxSize); }
+document.getElementById('bratText').addEventListener('input', initBratVideoPreview);
+
+async function generateBratVideo() {
+  const text = document.getElementById('bratText').value.trim();
+  if (!text) { document.getElementById('bratStatus').textContent = 'Teks kosong!'; document.getElementById('bratStatus').className = 'status-bar error'; return; }
+  const statusEl = document.getElementById('bratStatus'); statusEl.textContent = 'Mempersiapkan...'; statusEl.className = 'status-bar';
+  const margin = 70, padding = 40, boxSize = 1000 - margin * 2; const lineGap = 15; const maxWidth = boxSize - padding * 2; const maxHeight = boxSize - padding * 2;
+  const { fontSize, wordLayouts } = calculateWordLayoutBrat(bratCtx, text, maxWidth, maxHeight, lineGap, margin, padding, boxSize);
+  const totalWords = wordLayouts.length; const FPS = 60; const frameStepTime = 1 / FPS;
+  const staggerFrames = 5; const bounceFramesCount = 28; const totalBounceFrames = (totalWords - 1) * staggerFrames + bounceFramesCount;
+  const secondHighlightFrames = 38; const holdDuration = parseFloat(document.getElementById('bratHold').value) || 1.5;
+  const tasks = [];
+  tasks.push({ wordStates: wordLayouts.map(() => ({ scale: 0, alpha: 0, visible: false })), highlightProgress: 0, duration: 0.15 });
+  for (let f = 0; f < totalBounceFrames; f++) { const wordStates = wordLayouts.map((_, i) => { const startFrame = i * staggerFrames; const currentFrame = f - startFrame; if (currentFrame < 0) return { scale: 0, alpha: 0, visible: false }; else if (currentFrame >= bounceFramesCount) return { scale: 1.0, alpha: 1.0, visible: true }; else { const prog = currentFrame / (bounceFramesCount - 1); const bounceFactor = easeOutBack(prog); return { scale: 0.2 + (1.0 - 0.2) * bounceFactor, alpha: Math.min(1.0, prog * 1.8), visible: true }; } }); tasks.push({ wordStates, highlightProgress: (f + 1) / totalBounceFrames, duration: frameStepTime }); }
+  const allVisibleStates = wordLayouts.map(() => ({ scale: 1.0, alpha: 1.0, visible: true }));
+  for (let hf = 0; hf < secondHighlightFrames; hf++) tasks.push({ wordStates: allVisibleStates, highlightProgress: (hf + 1) / secondHighlightFrames, duration: frameStepTime });
+  tasks.push({ wordStates: allVisibleStates, highlightProgress: 0, duration: holdDuration });
+  const stream = bratCanvas.captureStream(FPS);
+  const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 5000000 });
+  const chunks = []; recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  const recorderPromise = new Promise((resolve) => { recorder.onstop = () => resolve(); });
+  recorder.start(); statusEl.textContent = `Merekam ${tasks.length} frames...`;
+  for (let i = 0; i < tasks.length; i++) { const task = tasks[i]; drawBratFrame(bratCtx, wordLayouts, fontSize, task.wordStates, bratState.theme, bratState.blur, task.highlightProgress, margin, boxSize); await new Promise(r => setTimeout(r, task.duration * 1000)); statusEl.textContent = `Frame ${i + 1} / ${tasks.length}`; }
+  recorder.stop(); await recorderPromise;
+  const blob = new Blob(chunks, { type: 'video/webm' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `brat-${Date.now()}.webm`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  statusEl.textContent = 'Video berhasil di-download!'; statusEl.className = 'status-bar success';
+  setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 3000);
+}
+
+function downloadBratFrame() { if (!bratWordLayouts) { initBratVideoPreview(); return; } const margin = 70, padding = 40, boxSize = 1000 - margin * 2; const lineGap = 15; const maxWidth = boxSize - padding * 2; const maxHeight = boxSize - padding * 2; const text = document.getElementById('bratText').value || 'BIG MONEY NEVER COMES CLEAN'; const { fontSize, wordLayouts } = calculateWordLayoutBrat(bratCtx, text, maxWidth, maxHeight, lineGap, margin, padding, boxSize); const allVisible = wordLayouts.map(() => ({ scale: 1.0, alpha: 1.0, visible: true })); drawBratFrame(bratCtx, wordLayouts, fontSize, allVisible, bratState.theme, bratState.blur, 0, margin, boxSize); bratCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `brat-frame-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+
+// ===== BRAT 3 =====
+let brat3State = { blur: 0 };
+const brat3Canvas = document.getElementById('brat3Canvas');
+const brat3Ctx = brat3Canvas.getContext('2d');
+function setBrat3Blur(blur, btn) { brat3State.blur = blur; document.querySelectorAll('#page-brat3 .blur-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); generateBrat3(); }
+function wrapTextBrat3(ctx, text, maxWidth, fontSize) { ctx.font = `${fontSize}px 'Arial Narrow', Arial, sans-serif`; const words = text.split(' '); const lines = []; let cur = ''; for (const word of words) { const test = cur ? cur + ' ' + word : word; if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = word; } else { cur = test; } } if (cur) lines.push(cur); return lines; }
+function measureWordBrat3(ctx, word, fontSize) { ctx.font = `${fontSize}px 'Arial Narrow', Arial, sans-serif`; return ctx.measureText(word).width; }
+function drawCenteredTextBrat3(ctx, text, centerX, y, fontSize) { ctx.font = `${fontSize}px 'Arial Narrow', Arial, sans-serif`; const totalW = ctx.measureText(text).width; ctx.fillText(text, centerX - totalW / 2, y); }
+function generateBrat3() { const topText = document.getElementById('brat3Top').value || 'bego tolol'; const midText = document.getElementById('brat3Mid').value || 'anak hebat'; const bottomText = document.getElementById('brat3Bot').value || 'goblok banget'; const blurAmount = brat3State.blur; const size = 1000; const padding = 40; const lineGap = 6; const stackGapTop = 4; const stackGapBottom = 40; const maxWidth = size - padding * 2; const maxHeight = size - padding * 2; const OUTER_START_SIZE = 200; const MID_START_SIZE = 340; const centerX = size / 2; brat3Ctx.fillStyle = '#ffffff'; brat3Ctx.fillRect(0, 0, size, size); brat3Ctx.textAlign = 'left'; brat3Ctx.textBaseline = 'top'; function computeLayout(outerSize, midSize) { const topLines = wrapTextBrat3(brat3Ctx, topText, maxWidth, outerSize); const bottomLines = wrapTextBrat3(brat3Ctx, bottomText, maxWidth, outerSize); const topLongest = Math.max(...topText.split(' ').map(w => measureWordBrat3(brat3Ctx, w, outerSize))); const bottomLongest = Math.max(...bottomText.split(' ').map(w => measureWordBrat3(brat3Ctx, w, outerSize))); const midLines = wrapTextBrat3(brat3Ctx, midText, maxWidth, midSize); const midLongest = Math.max(...midText.split(' ').map(w => measureWordBrat3(brat3Ctx, w, midSize))); const topH = topLines.length * (outerSize + lineGap) - lineGap; const midH = midLines.length * (midSize + lineGap) - lineGap; const bottomH = bottomLines.length * (outerSize + lineGap) - lineGap; const totalH = topH + stackGapTop + midH + stackGapBottom + bottomH; const fits = topLongest <= maxWidth && bottomLongest <= maxWidth && midLongest <= maxWidth && totalH <= maxHeight; return { fits, topLines, midLines, bottomLines, topH, midH, bottomH, totalH }; } let outerSize = OUTER_START_SIZE; let midSize = MID_START_SIZE; let layout = computeLayout(outerSize, midSize); while (!layout.fits && outerSize > 6) { outerSize -= 2; midSize -= Math.round(2 * (MID_START_SIZE / OUTER_START_SIZE)); layout = computeLayout(outerSize, midSize); } const { topLines, midLines, bottomLines, topH, midH, bottomH, totalH } = layout; brat3Ctx.save(); if (blurAmount > 0) brat3Ctx.filter = `blur(${blurAmount}px)`; let cursorY = (size - totalH) / 2; brat3Ctx.fillStyle = '#dadada'; let y = cursorY; for (const line of topLines) { drawCenteredTextBrat3(brat3Ctx, line, centerX, y, outerSize); y += outerSize + lineGap; } cursorY += topH + stackGapTop; brat3Ctx.fillStyle = '#000000'; y = cursorY; for (const line of midLines) { drawCenteredTextBrat3(brat3Ctx, line, centerX, y, midSize); y += midSize + lineGap; } cursorY += midH + stackGapBottom; brat3Ctx.fillStyle = '#dadada'; y = cursorY; for (const line of bottomLines) { drawCenteredTextBrat3(brat3Ctx, line, centerX, y, outerSize); y += outerSize + lineGap; } brat3Ctx.restore(); const statusEl = document.getElementById('brat3Status'); if (statusEl) { statusEl.textContent = 'Gambar berhasil di-generate!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); } }
+function downloadBrat3() { brat3Canvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `brat3-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+
+// ===== FAKE DANA =====
+const danaCanvas = document.getElementById('danaCanvas');
+const danaCtx = danaCanvas.getContext('2d');
+let danaBgImage = null, danaEyeImage = null;
+async function loadDanaAssets() { const statusEl = document.getElementById('danaStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://raw.githubusercontent.com/ryyntwx/Image-rinn/refs/heads/main/fkedana.png'; }); danaBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } try { const eyeImg = new Image(); eyeImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { eyeImg.onload = resolve; eyeImg.onerror = reject; eyeImg.src = 'https://raw.githubusercontent.com/ryyntwx/Image-rinn/refs/heads/main/IMG-20260726-WA1031.jpg'; }); danaEyeImage = eyeImg; } catch (e) { console.error('Eye gagal', e); } statusEl.textContent = 'Aset siap.'; generateFakeDana(); }
+async function generateFakeDana() { const statusEl = document.getElementById('danaStatus'); statusEl.textContent = 'Generating...'; const amount = document.getElementById('danaAmount').value.trim() || '50.000'; if (!danaBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } danaCtx.clearRect(0, 0, danaCanvas.width, danaCanvas.height); danaCtx.drawImage(danaBgImage, 0, 0, danaCanvas.width, danaCanvas.height); const valX = 138, valY = 52, maxFontSize = 37, eyeGap = 7, eyeScale = 1.3; let currentFontSize = maxFontSize; const maxAllowedWidth = danaCanvas.width - valX - 100; danaCtx.font = `600 ${currentFontSize}px "Plus Jakarta Sans", sans-serif`; let textWidth = danaCtx.measureText(amount).width; while (textWidth > maxAllowedWidth && currentFontSize > 16) { currentFontSize -= 2; danaCtx.font = `600 ${currentFontSize}px "Plus Jakarta Sans", sans-serif`; textWidth = danaCtx.measureText(amount).width; } danaCtx.fillStyle = '#FFFFFF'; danaCtx.textAlign = 'left'; danaCtx.textBaseline = 'top'; danaCtx.fillText(amount, valX, valY); if (danaEyeImage) { const eyeHeight = currentFontSize * eyeScale; const eyeWidth = (danaEyeImage.width / danaEyeImage.height) * eyeHeight; const eyeX = valX + textWidth + eyeGap; const eyeY = valY + (currentFontSize - eyeHeight) / 2; danaCtx.drawImage(danaEyeImage, eyeX, eyeY, eyeWidth, eyeHeight); } statusEl.textContent = 'Fake DANA berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function downloadFakeDana() { danaCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `fakedana-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+document.getElementById('danaAmount').addEventListener('input', generateFakeDana);
+
+// ===== FAKE OVO =====
+const ovoCanvas = document.getElementById('ovoCanvas');
+const ovoCtx = ovoCanvas.getContext('2d');
+let ovoBgImage = null;
+async function loadOvoAssets() { const statusEl = document.getElementById('ovoStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://raw.githubusercontent.com/Ditzzx-vibecoder/Assets/main/Image/file_0000000078bc71fa87da5cf26dc6c008.jpeg'; }); ovoBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } statusEl.textContent = 'Aset siap.'; generateFakeOvo(); }
+function formatOvoAmount(input) { const digits = String(input).replace(/[^\d]/g, '') || '0'; const normalized = digits.replace(/^0+(?=\d)/, ''); return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+async function generateFakeOvo() { const statusEl = document.getElementById('ovoStatus'); statusEl.textContent = 'Generating...'; const amountInput = document.getElementById('ovoAmount').value.trim() || '5000002828'; const amountText = formatOvoAmount(amountInput); if (!ovoBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } ovoCtx.clearRect(0, 0, ovoCanvas.width, ovoCanvas.height); ovoCtx.imageSmoothingEnabled = true; ovoCtx.drawImage(ovoBgImage, 0, 0, ovoCanvas.width, ovoCanvas.height); ovoCtx.fillStyle = '#FFFFFF'; ovoCtx.textAlign = 'left'; ovoCtx.textBaseline = 'alphabetic'; ovoCtx.font = `800 20px "Plus Jakarta Sans", sans-serif`; ovoCtx.fillText('Rp', 61, 368); ovoCtx.font = `800 28px "Plus Jakarta Sans", sans-serif`; ovoCtx.fillText(amountText, 94, 371); statusEl.textContent = 'Fake OVO berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function downloadFakeOvo() { ovoCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `fakeovo-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+document.getElementById('ovoAmount').addEventListener('input', generateFakeOvo);
+
+// ===== FAKE CALL iOS =====
+const callCanvas = document.getElementById('callCanvas');
+const callCtx = callCanvas.getContext('2d');
+let callBgImage = null, callAvatarImage = null;
+async function loadCallAssets() { const statusEl = document.getElementById('callStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://raw.githubusercontent.com/ryyntwx/allimagerin/refs/heads/main/353dc125-a39c-4d27-9ba5-9ec7dfa6624a.png'; }); callBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } statusEl.textContent = 'Aset siap.'; generateFakeCall(); }
+document.getElementById('callAvatar').addEventListener('change', function(e) { const file = e.target.files[0]; if (file) { document.getElementById('callAvatarName').textContent = file.name; const reader = new FileReader(); reader.onload = function(event) { const img = new Image(); img.onload = () => { callAvatarImage = img; generateFakeCall(); }; img.src = event.target.result; }; reader.readAsDataURL(file); } });
+async function generateFakeCall() { const statusEl = document.getElementById('callStatus'); statusEl.textContent = 'Generating...'; const name = document.getElementById('callName').value.trim() || 'my heart ❤️'; const duration = document.getElementById('callDuration').value.trim() || '01:00:39'; if (!callBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } callCtx.clearRect(0, 0, callCanvas.width, callCanvas.height); callCtx.drawImage(callBgImage, 0, 0, callCanvas.width, callCanvas.height); const ppX = callCanvas.width / 2; const ppY = callCanvas.height * 0.50; const ppRadius = callCanvas.width * 0.22; if (callAvatarImage) { callCtx.save(); callCtx.beginPath(); callCtx.arc(ppX, ppY, ppRadius, 0, Math.PI * 2); callCtx.closePath(); callCtx.clip(); callCtx.drawImage(callAvatarImage, ppX - ppRadius, ppY - ppRadius, ppRadius * 2, ppRadius * 2); callCtx.restore(); } callCtx.fillStyle = '#FFFFFF'; callCtx.font = '700 42px Roboto, sans-serif'; callCtx.textAlign = 'center'; callCtx.textBaseline = 'top'; callCtx.fillText(name, callCanvas.width / 2, 75); callCtx.fillStyle = '#C5C5C5'; callCtx.font = '400 35px Roboto, sans-serif'; callCtx.fillText(duration, callCanvas.width / 2, 133); statusEl.textContent = 'Fake Call berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function downloadFakeCall() { callCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `fakecall-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+['callName', 'callDuration'].forEach(id => { document.getElementById(id).addEventListener('input', generateFakeCall); });
+
+// ===== JARVIS MEME =====
+const jarvisCanvas = document.getElementById('jarvisCanvas');
+const jarvisCtx = jarvisCanvas.getContext('2d');
+let jarvisBgImage = null;
+async function loadJarvisAssets() { const statusEl = document.getElementById('jarvisStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://cdn.jsdelivr.net/gh/Ditzzx-vibecoder/Assets@main/Image/jarvismeme.png'; }); jarvisBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } statusEl.textContent = 'Aset siap.'; generateJarvis(); }
+function drawTextInSafeZone(ctx, text, zone, initialFontSize, align) { let fontSize = initialFontSize; let lines = []; let lh = fontSize * 1.2; while (fontSize > 10) { lh = fontSize * 1.2; ctx.font = `700 ${fontSize}px Arial, sans-serif`; lines = []; let fits = true; const paragraphs = text.split('\n'); for (const p of paragraphs) { let cur = ''; const words = p.split(' '); for (const w of words) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > zone.w) { if (cur) { lines.push(cur); cur = w; if (ctx.measureText(w).width > zone.w) { fits = false; break; } } else { fits = false; break; } } else { cur = t; } } if (!fits) break; lines.push(cur); } if (fits && (lines.length * lh) <= zone.h) { break; } fontSize -= 2; } ctx.font = `700 ${fontSize}px Arial, sans-serif`; ctx.fillStyle = '#111111'; ctx.textBaseline = 'middle'; ctx.textAlign = align; const drawX = align === 'center' ? zone.x + zone.w / 2 : align === 'right' ? zone.x + zone.w : zone.x; ctx.save(); ctx.beginPath(); ctx.rect(zone.x, zone.y, zone.w, zone.h); ctx.clip(); const startY = zone.y + zone.h / 2 - (lines.length * lh) / 2 + lh / 2; lines.forEach((l, i) => ctx.fillText(l, drawX, startY + i * lh)); ctx.restore(); }
+async function generateJarvis() { const statusEl = document.getElementById('jarvisStatus'); statusEl.textContent = 'Generating...'; const text = document.getElementById('jarvisText').value.trim() || 'Jarvis, tolong...'; if (!jarvisBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } jarvisCtx.clearRect(0, 0, jarvisCanvas.width, jarvisCanvas.height); jarvisCtx.drawImage(jarvisBgImage, 0, 0, jarvisCanvas.width, jarvisCanvas.height); const safeZone = { x: 20, y: 3, w: 695, h: 237 }; drawTextInSafeZone(jarvisCtx, text, safeZone, 100, 'center'); statusEl.textContent = 'Jarvis Meme berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function downloadJarvis() { jarvisCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `jarvis-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+document.getElementById('jarvisText').addEventListener('input', generateJarvis);
+
+// ===== IG QUOTE CHAT =====
+const igqcCanvas = document.getElementById('igqcCanvas');
+const igqcCtx = igqcCanvas.getContext('2d');
+let igqcBgImage = null;
+async function loadIgqcAssets() { const statusEl = document.getElementById('igqcStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://cdn.jsdelivr.net/gh/Ditzzx-vibecoder/Assets@main/Image/igqc.png'; }); igqcBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } statusEl.textContent = 'Aset siap.'; generateIgqc(); }
+async function generateIgqc() { const statusEl = document.getElementById('igqcStatus'); statusEl.textContent = 'Generating...'; const text = document.getElementById('igqcText').value.trim() || 'Ini tuh namanya pap dari my mbg yh 🌹🌹'; const imgUrl = document.getElementById('igqcImg').value.trim(); const menuTime = document.getElementById('igqcTime').value.trim() || 'SAB 15.28'; if (!igqcBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } igqcCtx.clearRect(0, 0, igqcCanvas.width, igqcCanvas.height); igqcCtx.drawImage(igqcBgImage, 0, 0, igqcCanvas.width, igqcCanvas.height); igqcCtx.fillStyle = '#a1a4a9'; igqcCtx.font = '20px Inter, sans-serif'; igqcCtx.textAlign = 'left'; igqcCtx.textBaseline = 'top'; igqcCtx.fillText(menuTime, 72, 985 + 35); const maxWidthLimit = 530; const paddingX = 30; const paddingY = 22; const fixedX = 38; const bubbleBottom = 985 - 20; const hasImg = !!imgUrl; const hasTxt = !!text; let imgObj = null; if (hasImg) { try { imgObj = new Image(); imgObj.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { imgObj.onload = resolve; imgObj.onerror = reject; imgObj.src = imgUrl; }); } catch (e) { console.error('Img gagal', e); } } let chatFontSize = 30; const minFontSize = 12; let imageScale = 1.0; let chatLines = []; let lineHeight = 0; let textBubbleH = 0; let imgDrawW = 0, imgDrawH = 0; let textBubbleTop = 0, imgBubbleTop = 0; let emCardY = 0; let topmostY = 0; while (chatFontSize >= minFontSize) { if (hasImg && hasTxt) { igqcCtx.font = `${chatFontSize}px Inter, sans-serif`; chatLines = wrapTextIgqc(igqcCtx, text, maxWidthLimit, chatFontSize); lineHeight = chatFontSize + 14; textBubbleH = ((chatLines.length - 1) * lineHeight) + chatFontSize + (paddingY * 2); textBubbleTop = bubbleBottom - textBubbleH; const imgAspect = imgObj.width / imgObj.height; let baseImgW = Math.min(Math.max(imgObj.width, 280), 420); imgDrawW = Math.round(baseImgW * imageScale); imgDrawH = Math.round(imgDrawW / imgAspect); const bubbleGap = 12; imgBubbleTop = textBubbleTop - imgDrawH - bubbleGap; topmostY = imgBubbleTop; } else if (hasImg) { const imgAspect = imgObj.width / imgObj.height; let baseImgW = Math.min(Math.max(imgObj.width, 280), 420); imgDrawW = Math.round(baseImgW * imageScale); imgDrawH = Math.round(imgDrawW / imgAspect); imgBubbleTop = bubbleBottom - imgDrawH; topmostY = imgBubbleTop; } else { igqcCtx.font = `${chatFontSize}px Inter, sans-serif`; chatLines = wrapTextIgqc(igqcCtx, text, maxWidthLimit, chatFontSize); lineHeight = chatFontSize + 14; textBubbleH = ((chatLines.length - 1) * lineHeight) + chatFontSize + (paddingY * 2); textBubbleTop = bubbleBottom - textBubbleH; topmostY = textBubbleTop; } emCardY = topmostY - 104 - 20; if (emCardY >= 60) { break; } if (hasTxt) { chatFontSize -= 1; } else if (hasImg) { imageScale -= 0.05; if (imageScale < 0.3) break; } } if (hasImg) { const currentImgTop = hasTxt ? imgBubbleTop : topmostY; const radiusImage = 24; igqcCtx.save(); igqcCtx.beginPath(); igqcCtx.roundRect(fixedX, currentImgTop, imgDrawW, imgDrawH, [radiusImage]); igqcCtx.closePath(); igqcCtx.clip(); igqcCtx.drawImage(imgObj, fixedX, currentImgTop, imgDrawW, imgDrawH); igqcCtx.restore(); } if (hasTxt) { const currentTextTop = hasImg ? textBubbleTop : topmostY; const currentTextHeight = textBubbleH; igqcCtx.font = `${chatFontSize}px Inter, sans-serif`; let longestW = 0; chatLines.forEach(l => { const w = igqcCtx.measureText(l.trim()).width; if (w > longestW) longestW = w; }); const bubbleW = Math.max(longestW + (paddingX * 2), 180); const rad = 25; igqcCtx.fillStyle = '#262628'; igqcCtx.beginPath(); igqcCtx.moveTo(fixedX + 8, currentTextTop); igqcCtx.lineTo(fixedX + bubbleW - rad, currentTextTop); igqcCtx.quadraticCurveTo(fixedX + bubbleW, currentTextTop, fixedX + bubbleW, currentTextTop + rad); igqcCtx.lineTo(fixedX + bubbleW, currentTextTop + currentTextHeight - rad); igqcCtx.quadraticCurveTo(fixedX + bubbleW, currentTextTop + currentTextHeight, fixedX + bubbleW - rad, currentTextTop + currentTextHeight); igqcCtx.lineTo(fixedX + rad, currentTextTop + currentTextHeight); igqcCtx.quadraticCurveTo(fixedX, currentTextTop + currentTextHeight, fixedX, currentTextTop + currentTextHeight - rad); igqcCtx.lineTo(fixedX, currentTextTop + 8); igqcCtx.quadraticCurveTo(fixedX, currentTextTop, fixedX + 8, currentTextTop); igqcCtx.closePath(); igqcCtx.fill(); igqcCtx.beginPath(); igqcCtx.moveTo(fixedX + 4, currentTextTop + 20); igqcCtx.quadraticCurveTo(fixedX - 10, currentTextTop + 4, fixedX - 16, currentTextTop); igqcCtx.quadraticCurveTo(fixedX - 2, currentTextTop, fixedX + 14, currentTextTop + 2); igqcCtx.closePath(); igqcCtx.fill(); igqcCtx.save(); igqcCtx.fillStyle = '#eff0f4'; igqcCtx.font = `${chatFontSize}px Inter, sans-serif`; igqcCtx.textAlign = 'left'; igqcCtx.textBaseline = 'middle'; for (let i = 0; i < chatLines.length; i++) { const lineY = currentTextTop + paddingY + (i * lineHeight) + (chatFontSize / 2); igqcCtx.fillText(chatLines[i].trim(), fixedX + paddingX, lineY); } igqcCtx.restore(); } const emojis = ['❤️', '😂', '😮', '😢', '😡', '👍']; const emojiSize = 56; const emCardW = 600; const emCardX = fixedX - 6; igqcCtx.fillStyle = '#222328'; igqcCtx.beginPath(); igqcCtx.roundRect(emCardX, emCardY, emCardW, 104, [52]); igqcCtx.fill(); const startX = emCardX + 52; const spacingX = 80; const emojiCY = emCardY + 52; igqcCtx.font = '42px Inter, sans-serif'; igqcCtx.textAlign = 'center'; igqcCtx.textBaseline = 'middle'; for (let i = 0; i < Math.min(emojis.length, 6); i++) { igqcCtx.fillText(emojis[i], startX + (i * spacingX), emojiCY); } igqcCtx.fillStyle = '#8e8e93'; igqcCtx.fillText('+', startX + (6 * spacingX) - 2, emCardY + 52 - 2); statusEl.textContent = 'IG Quote berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function wrapTextIgqc(ctx, text, maxWidth, fontSize) { ctx.font = `${fontSize}px Inter, sans-serif`; const words = text.split(' '); const lines = []; let cur = ''; for (let i = 0; i < words.length; i++) { const word = words[i]; if (word.includes('\n')) { const parts = word.split('\n'); for (let j = 0; j < parts.length; j++) { const test = cur + (cur ? ' ' : '') + parts[j]; if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = parts[j]; } else { cur = test; } if (j < parts.length - 1) { lines.push(cur); cur = ''; } } continue; } const test = cur + (cur ? ' ' : '') + word; if (ctx.measureText(test).width > maxWidth && i > 0) { lines.push(cur); cur = word; } else { cur = test; } } if (cur) lines.push(cur); return lines; }
+function downloadIgqc() { igqcCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `igqc-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+['igqcText', 'igqcImg', 'igqcTime'].forEach(id => { document.getElementById(id).addEventListener('input', generateIgqc); });
+
+// ===== BEAUTIFUL MEME =====
+const beautifulCanvas = document.getElementById('beautifulCanvas');
+const beautifulCtx = beautifulCanvas.getContext('2d');
+let beautifulBgImage = null;
+let beautifulUploads = { one: null, two: null };
+async function loadBeautifulAssets() { const statusEl = document.getElementById('beautifulStatus'); statusEl.textContent = 'Memuat template...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://cdn.jsdelivr.net/gh/Ditzzx-vibecoder/Assets@main/Image/2image.jpeg'; }); beautifulBgImage = bgImg; statusEl.textContent = 'Upload dua foto untuk mulai.'; } catch (e) { console.error('BG gagal', e); statusEl.textContent = 'Template gagal dimuat.'; statusEl.className = 'status-bar error'; } }
+function drawImageCover(ctx, img, x, y, w, h) { const imgRatio = img.width / img.height; const targetRatio = w / h; let sx, sy, sw, sh; if (imgRatio > targetRatio) { sh = img.height; sw = sh * targetRatio; sx = (img.width - sw) / 2; sy = 0; } else { sw = img.width; sh = sw / targetRatio; sx = 0; sy = (img.height - sh) / 2; } ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h); }
+function loadBeautifulUpload(file) { return new Promise((resolve, reject) => { if (!file) return resolve(null); if (!file.type.startsWith('image/')) return reject(new Error('File harus berupa gambar.')); const img = new Image(); const url = URL.createObjectURL(file); img.onload = () => { URL.revokeObjectURL(url); resolve(img); }; img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca.')); }; img.src = url; }); }
+async function generateBeautiful() { const statusEl = document.getElementById('beautifulStatus'); if (!beautifulBgImage) { statusEl.textContent = 'Template belum siap.'; return; } const f1 = document.getElementById('beautifulImg1').files[0]; const f2 = document.getElementById('beautifulImg2').files[0]; if (!f1 || !f2) { statusEl.textContent = 'Pilih Foto 1 dan Foto 2 terlebih dahulu.'; statusEl.className = 'status-bar'; return; } statusEl.textContent = 'Generating...'; try { const [img1, img2] = await Promise.all([loadBeautifulUpload(f1), loadBeautifulUpload(f2)]); beautifulCtx.clearRect(0, 0, beautifulCanvas.width, beautifulCanvas.height); beautifulCtx.drawImage(beautifulBgImage, 0, 0, beautifulCanvas.width, beautifulCanvas.height); drawImageCover(beautifulCtx, img1, 833, 61, 305, 344); drawImageCover(beautifulCtx, img2, 841, 719, 299, 348); statusEl.textContent = 'Beautiful Meme berhasil!'; statusEl.className = 'status-bar success'; } catch (e) { statusEl.textContent = e.message || 'Gagal memproses gambar.'; statusEl.className = 'status-bar error'; } }
+function downloadBeautiful() { if (!document.getElementById('beautifulImg1').files[0] || !document.getElementById('beautifulImg2').files[0]) { document.getElementById('beautifulStatus').textContent = 'Upload dua foto terlebih dahulu.'; return; } beautifulCanvas.toBlob(function(blob) { if (!blob) return; const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `beautiful-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+['beautifulImg1', 'beautifulImg2'].forEach(id => { document.getElementById(id).addEventListener('change', generateBeautiful); });
+
+// ===== DRAKE MEME =====
+const drakeCanvas = document.getElementById('drakeCanvas');
+const drakeCtx = drakeCanvas.getContext('2d');
+let drakeBgImage = null;
+async function loadDrakeAssets() { const statusEl = document.getElementById('drakeStatus'); statusEl.textContent = 'Memuat aset...'; try { const bgImg = new Image(); bgImg.crossOrigin = 'anonymous'; await new Promise((resolve, reject) => { bgImg.onload = resolve; bgImg.onerror = reject; bgImg.src = 'https://imgflip.com/s/meme/Drake-Hotline-Bling.jpg'; }); drakeBgImage = bgImg; } catch (e) { console.error('BG gagal', e); } statusEl.textContent = 'Aset siap.'; generateDrake(); }
+function drawTextInSafeZoneDrake(ctx, text, zone, initialFontSize, align) { let fontSize = initialFontSize; let lh = fontSize * 1.2; let out = []; let minSize = 10; while (fontSize >= minSize) { ctx.font = `400 ${fontSize}px Arial, sans-serif`; lh = fontSize * 1.2; out = []; let fitsWidth = true; text.split('\n').forEach(p => { let cur = ''; p.split(' ').forEach(w => { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > zone.w && cur) { out.push(cur); cur = w; } else { cur = t; } }); out.push(cur); }); for (const line of out) { if (ctx.measureText(line).width > zone.w) { fitsWidth = false; break; } } if (fitsWidth && (out.length * lh) <= zone.h) { break; } fontSize -= 2; } if (fontSize < minSize) { fontSize = minSize; ctx.font = `400 ${fontSize}px Arial, sans-serif`; lh = fontSize * 1.2; } const drawX = align === 'center' ? zone.x + zone.w / 2 : align === 'right' ? zone.x + zone.w : zone.x; ctx.save(); ctx.beginPath(); ctx.rect(zone.x, zone.y, zone.w, zone.h); ctx.clip(); const startY = zone.y + zone.h / 2 - (out.length * lh) / 2 + lh / 2; out.forEach((l, i) => { ctx.fillText(l, drawX, startY + i * lh); }); ctx.restore(); }
+async function generateDrake() { const statusEl = document.getElementById('drakeStatus'); statusEl.textContent = 'Generating...'; const teks1 = document.getElementById('drakeText1').value.trim() || 'Femboy'; const teks2 = document.getElementById('drakeText2').value.trim() || 'Tomboy'; if (!drakeBgImage) { statusEl.textContent = 'Background belum dimuat'; return; } drakeCtx.clearRect(0, 0, drakeCanvas.width, drakeCanvas.height); drakeCtx.drawImage(drakeBgImage, 0, 0, drakeCanvas.width, drakeCanvas.height); drakeCtx.save(); drakeCtx.fillStyle = '#111111'; drakeCtx.textBaseline = 'middle'; drakeCtx.textAlign = 'center'; drawTextInSafeZoneDrake(drakeCtx, teks1, { x: 615, y: 22, w: 571, h: 564 }, 110, 'center'); drakeCtx.restore(); drakeCtx.save(); drakeCtx.fillStyle = '#111111'; drakeCtx.textBaseline = 'middle'; drakeCtx.textAlign = 'center'; drawTextInSafeZoneDrake(drakeCtx, teks2, { x: 615, y: 623, w: 571, h: 561 }, 110, 'center'); drakeCtx.restore(); statusEl.textContent = 'Drake Meme berhasil!'; statusEl.className = 'status-bar success'; setTimeout(() => { statusEl.textContent = 'Siap generate lagi.'; statusEl.className = 'status-bar'; }, 2000); }
+function downloadDrake() { drakeCanvas.toBlob(function(blob) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `drake-${Date.now()}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }, 'image/png'); }
+['drakeText1', 'drakeText2'].forEach(id => { document.getElementById(id).addEventListener('input', generateDrake); });
+
+// ===== INIT =====
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+updateKkjCard();
+setTimeout(() => { initBratVideoPreview(); generateBrat3(); loadDanaAssets(); loadOvoAssets(); loadCallAssets(); loadJarvisAssets(); loadIgqcAssets(); loadBeautifulAssets(); loadDrakeAssets(); }, 500);
+
+// Browser-native replacements for the four Node.js generators.
+function browserImage(file){return new Promise((resolve,reject)=>{if(!file)return resolve(null);const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);resolve(im)};im.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('Gambar gagal dibaca'))};im.src=u})}
+function browserCover(ctx,img,x,y,w,h){if(!img)return;const r=Math.max(w/img.width,h/img.height),sw=w/r,sh=h/r,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
+function browserRound(ctx,x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function browserWrap(ctx,text,max){const out=[];let line='';for(const word of text.split(/\s+/)){const test=line?line+' '+word:word;if(ctx.measureText(test).width>max&&line){out.push(line);line=word}else line=test}if(line)out.push(line);return out}
+async function browserGenerate(type){const ids={waquote:['waCanvas','waStatus'],igstory:['igCanvas','igStatus'],iphonechat:['ipCanvas','ipStatus'],tiktokchat:['ttCanvas','ttStatus']},[cid,sid]=ids[type],c=document.getElementById(cid),ctx=c.getContext('2d'),st=document.getElementById(sid);st.textContent='Generating...';try{ctx.clearRect(0,0,c.width,c.height);
+if(type==='waquote'){const dark=document.getElementById('waTheme').value==='dark',av=await browserImage(document.getElementById('waAvatar').files[0]),ph=await browserImage(document.getElementById('waPhoto').files[0]);ctx.fillStyle=dark?'#101b22':'#e8e4dc';ctx.fillRect(0,0,900,650);browserRound(ctx,45,70,810,500,28,dark?'#202c33':'#fff');ctx.save();ctx.beginPath();ctx.arc(105,135,35,0,Math.PI*2);ctx.clip();if(av)browserCover(ctx,av,70,100,70,70);else{ctx.fillStyle='#657b8c';ctx.fillRect(70,100,70,70)}ctx.restore();ctx.fillStyle=dark?'#f5f5f5':'#202020';ctx.font='bold 27px Arial';ctx.fillText(document.getElementById('waName').value,160,126);ctx.font='18px Arial';ctx.fillStyle='#9aa5ad';ctx.fillText(document.getElementById('waPhone').value,160,155);browserRound(ctx,95,205,700,ph?285:230,22,dark?'#34434b':'#f4f4f4');if(ph)browserCover(ctx,ph,110,220,670,190);ctx.fillStyle=dark?'#f4f4f4':'#252525';ctx.font='28px Arial';const lines=browserWrap(ctx,document.getElementById('waText').value,640);lines.slice(0,4).forEach((l,i)=>ctx.fillText(l,125,ph?455+i*38:270+i*40));ctx.font='18px Arial';ctx.fillStyle='#9aa5ad';ctx.fillText('16.34',735,ph?540:405)}
+if(type==='igstory'){const av=await browserImage(document.getElementById('igAvatar').files[0]),ph=await browserImage(document.getElementById('igPhoto').files[0]);if(!av||!ph)throw Error('Pilih foto profil dan foto utama.');ctx.fillStyle='#0c0f14';ctx.fillRect(0,0,1080,1400);browserCover(ctx,ph,0,0,1080,1400);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(0,0,1080,1400);ctx.save();ctx.beginPath();ctx.arc(90,90,48,0,Math.PI*2);ctx.clip();browserCover(ctx,av,42,42,96,96);ctx.restore();ctx.fillStyle='#fff';ctx.font='bold 38px Arial';ctx.fillText(document.getElementById('igName').value,165,105);ctx.font='bold 38px Arial';ctx.fillText('♡',35,1320);ctx.fillText('▢',270,1320);ctx.fillText('↻',500,1320);ctx.fillText('➤',735,1320);ctx.fillText('▱',950,1320);ctx.font='28px Arial';ctx.fillText(document.getElementById('igLikes').value,90,1380);ctx.fillText(document.getElementById('igComments').value,325,1380);ctx.fillText(document.getElementById('igReposts').value,555,1380)}
+if(type==='iphonechat'){const ph=await browserImage(document.getElementById('ipPhoto').files[0]);ctx.fillStyle='#000';ctx.fillRect(0,0,941,1671);ctx.fillStyle='#fff';ctx.font='bold 30px Arial';ctx.textAlign='center';ctx.fillText('Messages',470,100);ctx.textAlign='left';browserRound(ctx,45,900,ph?650:600,ph?500:270,32,'#252527');if(ph)browserCover(ctx,ph,65,920,610,320);ctx.fillStyle='#fff';ctx.font='30px Arial';const lines=browserWrap(ctx,document.getElementById('ipText').value,560);lines.slice(0,4).forEach((l,i)=>ctx.fillText(l,75,ph?1300+i*42:970+i*42));ctx.fillStyle='#8e8e93';ctx.font='24px Arial';ctx.fillText(document.getElementById('ipTime').value,420,1650)}
+if(type==='tiktokchat'){const av=await browserImage(document.getElementById('ttAvatar').files[0]);ctx.fillStyle='#fff';ctx.fillRect(0,0,1080,1500);ctx.fillStyle='#111';ctx.font='bold 42px Arial';ctx.fillText('‹',40,90);ctx.fillText(document.getElementById('ttName').value,125,90);ctx.strokeStyle='#eee';ctx.beginPath();ctx.moveTo(0,130);ctx.lineTo(1080,130);ctx.stroke();ctx.save();ctx.beginPath();ctx.arc(95,260,48,0,Math.PI*2);ctx.clip();if(av)browserCover(ctx,av,47,212,96,96);else{ctx.fillStyle='#cbd5e1';ctx.fillRect(47,212,96,96)}ctx.restore();const msg=document.getElementById('ttText').value;ctx.font='32px Arial';const lines=browserWrap(ctx,msg,650);browserRound(ctx,165,215,Math.min(760,Math.max(250,...lines.map(l=>ctx.measureText(l).width))+65),Math.max(110,lines.length*48+55),28,'#f1f1f2');ctx.fillStyle='#111';lines.forEach((l,i)=>ctx.fillText(l,200,280+i*48));ctx.fillStyle='#888';ctx.font='24px Arial';ctx.fillText('Message',60,1430)}
+st.textContent='Berhasil dibuat. Siap di-download.';st.className='status-bar success'}catch(e){st.textContent=e.message||'Gagal generate';st.className='status-bar error'}}
+function browserDownload(id,name){const c=document.getElementById(id);c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name+'-'+Date.now()+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')}
+
+</script>
+</body>
+</html>
